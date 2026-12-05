@@ -325,8 +325,9 @@ components:
           type: string
           description: Hint text in the empty search bar; defaults to "Search..."
         themeId:
-          type: [integer, "null"]
+          type: integer
           format: int64
+          nullable: true
           description: The chosen Theme; null means System. Also null while the chosen Theme is removed.
     SettingsUpdate:
       type: object
@@ -342,8 +343,9 @@ components:
           maxLength: 40
           description: Trimmed; an empty value resets to "Search..."
         themeId:
-          type: [integer, "null"]
+          type: integer
           format: int64
+          nullable: true
           description: Must be an existing Theme; null returns to System
     Theme:
       type: object
