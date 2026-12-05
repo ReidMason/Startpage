@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import type { Theme } from "@/api";
 import { themeCacheKey } from "@/lib/themeCacheKey";
 
-const LIGHT_THEME_ID = 1;
-const DARK_THEME_ID = 2;
+const LIGHT_THEME_NAME = "light";
+const DARK_THEME_NAME = "dark";
 
 export const themeLabel = (name: string) =>
   name
@@ -14,7 +14,7 @@ export const themeLabel = (name: string) =>
 
 export function resolveTheme(themes: Theme[], themeId: number | null, prefersDark: boolean): Theme | undefined {
   const chosen = themeId === null ? undefined : themes.find((t) => t.id === themeId);
-  return chosen ?? themes.find((t) => t.id === (prefersDark ? DARK_THEME_ID : LIGHT_THEME_ID));
+  return chosen ?? themes.find((t) => t.name === (prefersDark ? DARK_THEME_NAME : LIGHT_THEME_NAME));
 }
 
 const nonColourKeys = new Set(["id", "name"]);

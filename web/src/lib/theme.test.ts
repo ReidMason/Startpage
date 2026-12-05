@@ -4,9 +4,9 @@ import type { Theme } from "@/api";
 import { themeCacheKey } from "@/lib/themeCacheKey";
 import { applyTheme, cacheTheme, themeLabel, themeVariables, resolveTheme } from "@/lib/theme";
 
-const theme = (id: number, background = "#fff"): Theme => ({
+const theme = (id: number, background = "#fff", name = `t${id}`): Theme => ({
   id,
-  name: `t${id}`,
+  name,
   background,
   foreground: "#000",
   card: "#111",
@@ -25,7 +25,7 @@ const theme = (id: number, background = "#fff"): Theme => ({
   ring: "#eee",
 });
 
-const themes = [theme(1, "light-bg"), theme(2, "dark-bg"), theme(7, "custom-bg")];
+const themes = [theme(11, "light-bg", "light"), theme(12, "dark-bg", "dark"), theme(7, "custom-bg")];
 
 describe("resolveTheme", () => {
   it("uses the chosen Theme", () => {
@@ -43,7 +43,7 @@ describe("resolveTheme", () => {
   });
 
   it("returns nothing when the light or dark row is missing", () => {
-    expect(resolveTheme([theme(2)], null, false)).toBeUndefined();
+    expect(resolveTheme([theme(2, "#fff", "dark")], null, false)).toBeUndefined();
     expect(resolveTheme([], null, true)).toBeUndefined();
   });
 });
