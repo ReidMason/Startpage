@@ -15,6 +15,7 @@ COPY --from=web /web/dist ./web/dist
 RUN CGO_ENABLED=0 go build -trimpath -o /startpage ./cmd/startpage
 
 FROM gcr.io/distroless/static-debian12:nonroot
+ARG VERSION
 COPY --from=build /startpage /startpage
 EXPOSE 8080
 ENTRYPOINT ["/startpage"]
