@@ -19,7 +19,7 @@ export function resolveTheme(themes: Theme[], themeId: number | null, prefersDar
 
 const nonColourKeys = new Set(["id", "name"]);
 
-export function themeVariables(theme: Theme): Record<string, string> {
+function themeVariables(theme: Theme): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const [key, value] of Object.entries(theme)) {
     if (nonColourKeys.has(key)) continue;

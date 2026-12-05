@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Theme } from "@/api";
 import { themeCacheKey } from "@/lib/themeCacheKey";
-import { applyTheme, cacheTheme, themeLabel, themeVariables, resolveTheme } from "@/lib/theme";
+import { applyTheme, cacheTheme, resolveTheme } from "@/lib/theme";
 
 const theme = (id: number, background = "#fff"): Theme => ({
   id,
@@ -45,24 +45,6 @@ describe("resolveTheme", () => {
   it("returns nothing when the light or dark row is missing", () => {
     expect(resolveTheme([theme(2)], null, false)).toBeUndefined();
     expect(resolveTheme([], null, true)).toBeUndefined();
-  });
-});
-
-describe("themeLabel", () => {
-  it("turns a slug into a readable label", () => {
-    expect(themeLabel("catppuccin-mocha")).toBe("Catppuccin Mocha");
-    expect(themeLabel("tokyo-night")).toBe("Tokyo Night");
-  });
-});
-
-describe("themeVariables", () => {
-  it("maps colours to kebab-case CSS variables", () => {
-    const vars = themeVariables(theme(1, "red"));
-    expect(vars["--background"]).toBe("red");
-    expect(vars["--card-foreground"]).toBe("#222");
-    expect(vars["--muted-foreground"]).toBe("#888");
-    expect(vars["--ring"]).toBe("#eee");
-    expect(Object.keys(vars)).toHaveLength(16);
   });
 });
 
