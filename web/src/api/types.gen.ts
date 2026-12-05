@@ -70,7 +70,7 @@ export type Settings = {
     /**
      * The chosen Theme; null means System. Also null while the chosen Theme is removed.
      */
-    themeId: unknown;
+    themeId: number | null;
 };
 
 export type SettingsUpdate = {
@@ -86,7 +86,7 @@ export type SettingsUpdate = {
     /**
      * Must be an existing Theme; null returns to System
      */
-    themeId?: unknown;
+    themeId?: number | null;
 };
 
 export type Theme = {
