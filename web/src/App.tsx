@@ -159,16 +159,13 @@ export function App() {
   const [settingsDraft, setSettingsDraft] = useState<Settings | null>(null);
   const saved = startpage?.settings;
   const draft = settingsDraft ?? saved;
-  const shownThemeId = ((editMode ? draft : saved)?.themeId ?? null) as number | null;
+  const shownThemeId = (editMode ? draft : saved)?.themeId ?? null;
+  const savedThemeId = saved?.themeId ?? null;
   useEffect(() => {
     if (!themes || !startpage) return;
     applyTheme(document.documentElement, resolveTheme(themes, shownThemeId, prefersDark));
-  }, [themes, startpage, shownThemeId, prefersDark]);
-  const savedThemeId = (saved?.themeId ?? null) as number | null;
-  useEffect(() => {
-    if (!themes || !startpage) return;
     cacheTheme(localStorage, resolveTheme(themes, savedThemeId, prefersDark));
-  }, [themes, startpage, savedThemeId, prefersDark]);
+  }, [themes, startpage, shownThemeId, savedThemeId, prefersDark]);
   const dirty = !!saved && !!draft && isDirty(saved, draft);
   const discardDraft = () => {
     saveSettings.reset();
