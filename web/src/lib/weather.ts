@@ -71,7 +71,7 @@ function forecastUrl({ latitude, longitude }: { latitude: number; longitude: num
     longitude: roundCoordinate(longitude),
     current: "temperature_2m,apparent_temperature,weather_code,is_day",
     hourly: "precipitation_probability",
-    forecast_days: "1",
+    forecast_days: "2",
     timeformat: "unixtime",
   });
   return `https://api.open-meteo.com/v1/forecast?${params}`;
@@ -79,7 +79,8 @@ function forecastUrl({ latitude, longitude }: { latitude: number; longitude: num
 
 function toWeather({ current, hourly }: Forecast): Weather {
   const { description, icon } = weatherCodes[current.weather_code][current.is_day ? "day" : "night"];
-  const thisHour = hourly.time.filter((start) => start <= current.time).length - 1;
+  // precipitation_probability covers the hour before its timestamp
+  const thisHour = hourly.time.findIndex((end) => end > current.time);
   const readings = {
     temperature: current.temperature_2m,
     feelsLike: current.apparent_temperature,

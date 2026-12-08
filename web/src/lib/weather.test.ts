@@ -46,7 +46,7 @@ describe("loadWeather", () => {
       icon: "lucide:sun",
       temperature: 7.4,
       feelsLike: 4.1,
-      rainChance: 35,
+      rainChance: 80,
     });
   });
 
@@ -62,9 +62,18 @@ describe("loadWeather", () => {
       longitude: "-0.13",
       current: "temperature_2m,apparent_temperature,weather_code,is_day",
       hourly: "precipitation_probability",
-      forecast_days: "1",
+      forecast_days: "2",
       timeformat: "unixtime",
     });
+  });
+
+  it("takes rain chance from the next day's first entry in the last hour of a day", async () => {
+    const { deps } = fakes({
+      ...openMeteo({ time: hour("2026-12-08T23:45Z") }),
+      hourly: { time: [hour("2026-12-08T23:00Z"), hour("2026-12-09T00:00Z")], precipitation_probability: [20, 65] },
+    });
+
+    expect(await loadWeather(deps)).toMatchObject({ rainChance: 65 });
   });
 
   it("uses night wording and icon when Open-Meteo says it is not day", async () => {
@@ -148,7 +157,7 @@ describe("unavailable Weather", () => {
     ["the response has no readings", { fetch: async () => Response.json({}) }],
     ["a reading is not a number", { fetch: async () => Response.json(openMeteo({ temperature_2m: null })) }],
     ["the weather code is unknown", { fetch: async () => Response.json(openMeteo({ weather_code: 42 })) }],
-    ["the current hour has no rain chance", { fetch: async () => Response.json(openMeteo({ time: hour("2026-12-07T09:00Z") })) }],
+    ["the current hour has no rain chance", { fetch: async () => Response.json(openMeteo({ time: hour("2026-12-09T09:00Z") })) }],
   ];
 
   it.each(failures)("is null when %s, even with an expired reading", async (_, broken) => {
