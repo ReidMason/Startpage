@@ -2,26 +2,21 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getStartpage, type Startpage } from "@/api";
 import { goToLogin } from "@/lib/session";
+import { browserStorage, withStorage } from "@/lib/storage";
 
 const CACHE_KEY = "startpage:startpage";
 
 export const startpageQueryKey = ["startpage"] as const;
 
 export function readCachedStartpage(): Startpage | undefined {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
+  return withStorage(browserStorage, undefined, (s) => {
+    const raw = s.getItem(CACHE_KEY);
     return raw ? (JSON.parse(raw) as Startpage) : undefined;
-  } catch {
-    return undefined;
-  }
+  });
 }
 
 function writeCachedStartpage(startpage: Startpage) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(startpage));
-  } catch {
-    // storage unavailable or full; the cache is only an optimisation
-  }
+  withStorage(browserStorage, undefined, (s) => s.setItem(CACHE_KEY, JSON.stringify(startpage)));
 }
 
 export function setStartpage(queryClient: QueryClient, next: Startpage) {
@@ -58,11 +53,7 @@ export async function fetchStartpage(): Promise<Startpage> {
 }
 
 export function clearCachedStartpage() {
-  try {
-    localStorage.removeItem(CACHE_KEY);
-  } catch {
-    return;
-  }
+  withStorage(browserStorage, undefined, (s) => s.removeItem(CACHE_KEY));
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;

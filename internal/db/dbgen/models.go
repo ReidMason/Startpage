@@ -43,6 +43,8 @@ type Setting struct {
 	ShowNameInGreeting bool
 	SearchPlaceholder  string
 	ThemeID            pgtype.Int8
+	ShowWeather        bool
+	DetailedWeather    bool
 }
 
 type Theme struct {

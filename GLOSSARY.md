@@ -24,6 +24,10 @@ _Avoid_: Section, folder, category
 A named colour scheme a User picks for their Startpage from a shared set of presets. With no Theme chosen the Startpage is on System, which follows the browser's light or dark preference.
 _Avoid_: Skin, palette
 
+**Weather**:
+The current conditions where the browser is, shown on a Startpage beside the greeting when the User turns it on. Detailed Weather adds rain chance and feels-like temperature.
+_Avoid_: Forecast, widget
+
 **Session**:
 A signed-in browser's long-lived, revocable authorisation to act as a User.
 _Avoid_: Login, token
