@@ -9,7 +9,7 @@ test("the drawer opens on the Search section", async () => {
   expect(drawer.getByRole("button", { name: "Search" })).toHaveAttribute("aria-current", "true");
   expect(drawer.getByRole("heading", { name: "Search" })).toBeVisible();
   expect(drawer.getByRole("textbox", { name: "Search placeholder" })).toBeVisible();
-  expect(drawer.queryByRole("combobox", { name: "Theme" })).not.toBeInTheDocument();
+  expect(drawer.queryByRole("radiogroup", { name: "Theme" })).not.toBeInTheDocument();
   expect(drawer.queryByRole("switch")).not.toBeInTheDocument();
 });
 
@@ -32,7 +32,7 @@ test("Save sends the changes from every Settings section at once", async () => {
 
   await user.click(drawer.getByRole("button", { name: "DuckDuckGo" }));
   await openSection("Theme");
-  await user.selectOptions(drawer.getByRole("combobox", { name: "Theme" }), "Dark");
+  await user.click(drawer.getByRole("radio", { name: "Dark" }));
   await openSection("Background");
   await user.click(drawer.getByRole("button", { name: "Use image 1" }));
   await openSection("Greeting");
@@ -57,14 +57,14 @@ test("Discard reverts the changes from every Settings section", async () => {
 
   await user.type(drawer.getByRole("textbox", { name: "Search placeholder" }), " the web");
   await openSection("Theme");
-  await user.selectOptions(drawer.getByRole("combobox", { name: "Theme" }), "Dark");
+  await user.click(drawer.getByRole("radio", { name: "Dark" }));
   await openSection("Greeting");
   await user.click(drawer.getByRole("switch", { name: "Show weather" }));
   await user.click(drawer.getByRole("button", { name: "Discard" }));
 
   expect(drawer.getByRole("switch", { name: "Show weather" })).not.toBeChecked();
   await openSection("Theme");
-  expect(drawer.getByRole("combobox", { name: "Theme" })).toHaveDisplayValue("System");
+  expect(drawer.getByRole("radio", { name: "System" })).toBeChecked();
   await openSection("Search");
   expect(drawer.getByRole("textbox", { name: "Search placeholder" })).toHaveValue("Search...");
   expect(api.settingsUpdates).toEqual([]);
