@@ -22,7 +22,7 @@ export function BackgroundImageSettings({ draft, saving, onChange, images, uploa
   const disabled = uploading || deleting || saving;
 
   return (
-    <section className="space-y-2">
+    <div className="space-y-2">
       <label className="block text-sm font-semibold">
         Background image
         <input
@@ -96,6 +96,6 @@ export function BackgroundImageSettings({ draft, saving, onChange, images, uploa
           </label>
         </>
       )}
-    </section>
+    </div>
   );
 }
