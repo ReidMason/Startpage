@@ -10,13 +10,15 @@ const themeCacheKeyHtml: Plugin = {
   transformIndexHtml: (html) => html.replaceAll("%THEME_CACHE_KEY%", themeCacheKey),
 };
 
+const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), themeCacheKeyHtml],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     proxy: {
-      "/api": "http://localhost:8080",
-      "/auth": "http://localhost:8080",
+      "/api": apiUrl,
+      "/auth": apiUrl,
     },
   },
 });
