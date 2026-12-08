@@ -34,6 +34,8 @@ type settingsJSON struct {
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
 	BackgroundImageID  *int64 `json:"backgroundImageId"`
+	BackgroundBlur     int    `json:"backgroundBlur"`
+	BackgroundEnabled  bool   `json:"backgroundEnabled"`
 }
 
 type startpageJSON struct {

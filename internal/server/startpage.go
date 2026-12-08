@@ -46,6 +46,8 @@ type settingsResponse struct {
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
 	BackgroundImageID  *int64 `json:"backgroundImageId"`
+	BackgroundEnabled  bool   `json:"backgroundEnabled"`
+	BackgroundBlur     int32  `json:"backgroundBlur"`
 }
 
 type themeResponse struct {
@@ -115,11 +117,13 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		SearchPlaceholder  *string    `json:"searchPlaceholder"`
 		ThemeID            optionalID `json:"themeId"`
 		BackgroundImageID  optionalID `json:"backgroundImageId"`
+		BackgroundEnabled  *bool      `json:"backgroundEnabled"`
+		BackgroundBlur     *int32     `json:"backgroundBlur"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && !in.BackgroundImageID.Set {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -176,6 +180,16 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 			params.BackgroundImageID = pgtype.Int8{Int64: *id, Valid: true}
 		}
 	}
+	if in.BackgroundEnabled != nil {
+		params.BackgroundEnabled = pgtype.Bool{Bool: *in.BackgroundEnabled, Valid: true}
+	}
+	if in.BackgroundBlur != nil {
+		if *in.BackgroundBlur < 0 || *in.BackgroundBlur > maxBackgroundBlur {
+			http.Error(w, fmt.Sprintf("backgroundBlur must be between 0 and %d", maxBackgroundBlur), http.StatusBadRequest)
+			return
+		}
+		params.BackgroundBlur = pgtype.Int4{Int32: *in.BackgroundBlur, Valid: true}
+	}
 	if in.ShowNameInGreeting != nil {
 		params.ShowNameInGreeting = pgtype.Bool{Bool: *in.ShowNameInGreeting, Valid: true}
 	}
@@ -190,6 +204,7 @@ const (
 	defaultSearchEngine        = "https://www.google.com/search?q="
 	defaultSearchPlaceholder   = "Search..."
 	maxSearchPlaceholderLength = 40
+	maxBackgroundBlur          = 100
 )
 
 func nullableID(id pgtype.Int8) *int64 {
@@ -257,6 +272,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
 		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
 		BackgroundImageID: nullableID(settings.BackgroundImageID),
+		BackgroundEnabled: settings.BackgroundEnabled, BackgroundBlur: settings.BackgroundBlur,
 	}})
 }
 

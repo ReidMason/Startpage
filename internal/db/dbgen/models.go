@@ -54,6 +54,8 @@ type Setting struct {
 	SearchPlaceholder  string
 	ThemeID            pgtype.Int8
 	BackgroundImageID  pgtype.Int8
+	BackgroundEnabled  bool
+	BackgroundBlur     int32
 }
 
 type Theme struct {

@@ -84,6 +84,11 @@ export type Settings = {
      * The current Background image; null means none
      */
     backgroundImageId: number | null;
+    /**
+     * Whether the current Background image is shown
+     */
+    backgroundEnabled: boolean;
+    backgroundBlur: number;
 };
 
 export type SettingsUpdate = {
@@ -104,6 +109,11 @@ export type SettingsUpdate = {
      * Must be one of the User's own Background images; null shows none
      */
     backgroundImageId?: number | null;
+    /**
+     * Turning it off keeps the current Background image
+     */
+    backgroundEnabled?: boolean;
+    backgroundBlur?: number;
 };
 
 export type Theme = {
@@ -485,7 +495,7 @@ export type UpdateSettingsData = {
 
 export type UpdateSettingsErrors = {
     /**
-     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, or a backgroundImageId that is not the User's
+     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, a backgroundImageId that is not the User's, or a backgroundBlur outside 0 to 100
      */
     400: unknown;
     /**
