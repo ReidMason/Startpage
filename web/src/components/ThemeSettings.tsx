@@ -1,5 +1,7 @@
+import { Icon } from "@iconify/react";
+
 import type { Settings, Theme } from "@/api";
-import { themeLabel } from "@/lib/theme";
+import { resolveTheme, themeLabel, themeVariables } from "@/lib/theme";
 
 type Props = {
   draft: Settings;
@@ -8,21 +10,54 @@ type Props = {
 };
 
 export function ThemeSettings({ draft, themes, onChange }: Props) {
+  const tiles = [
+    { id: null, label: "System", light: resolveTheme(themes, null, false), dark: resolveTheme(themes, null, true) },
+    ...themes.map((theme) => ({ id: theme.id, label: themeLabel(theme.name), light: theme, dark: undefined })),
+  ];
+
   return (
-    <label className="flex items-center justify-between gap-4 text-sm font-semibold">
-      Theme
-      <select
-        value={draft.themeId == null ? "" : String(draft.themeId)}
-        onChange={(e) => onChange({ ...draft, themeId: e.target.value === "" ? null : Number(e.target.value) })}
-        className="rounded-lg bg-secondary px-3 py-2 text-sm font-normal outline-none focus:ring-1 focus:ring-ring"
-      >
-        <option value="">System</option>
-        {themes.map((t) => (
-          <option key={t.id} value={t.id}>
-            {themeLabel(t.name)}
-          </option>
+    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3">
+      {tiles.map(({ id, label, light, dark }) => (
+        <label key={label} className="relative cursor-pointer text-center text-sm">
+          <input
+            type="radio"
+            name="theme"
+            checked={draft.themeId === id}
+            onChange={() => onChange({ ...draft, themeId: id })}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden
+            className="relative block aspect-4/3 overflow-hidden rounded-lg border border-border peer-checked:ring-2 peer-checked:ring-primary peer-checked:ring-offset-2 peer-checked:ring-offset-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-foreground"
+          >
+            <Skeleton theme={light} />
+            {dark && <Skeleton theme={dark} className="[clip-path:inset(0_0_0_50%)]" />}
+          </span>
+          <span className="mt-2 block">{label}</span>
+          <span className="absolute top-1 right-1 hidden rounded-full bg-primary p-0.5 text-primary-foreground peer-checked:block">
+            <Icon icon="lucide:check" aria-hidden className="size-3" />
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Skeleton({ theme, className = "" }: { theme: Theme | undefined; className?: string }) {
+  return (
+    <span
+      style={theme && themeVariables(theme)}
+      className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-background p-2 ${className}`}
+    >
+      <span className="h-1.5 w-1/2 rounded-full bg-foreground" />
+      <span className="h-2.5 w-3/4 rounded-full bg-secondary" />
+      <span className="grid w-full grid-cols-3 gap-1">
+        {[0, 1, 2].map((tile) => (
+          <span key={tile} className="flex h-5 items-center justify-center rounded-sm border border-border bg-card">
+            <span className="size-2 rounded-sm bg-primary" />
+          </span>
         ))}
-      </select>
-    </label>
+      </span>
+    </span>
   );
 }

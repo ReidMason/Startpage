@@ -14,7 +14,7 @@ type Handler = (request: Request, id: number) => Response | Promise<Response>;
 const theme = (name: string, id: number): Theme => ({
   id,
   name,
-  background: "#000",
+  background: `#00000${id}`,
   foreground: "#fff",
   card: "#000",
   cardForeground: "#fff",
