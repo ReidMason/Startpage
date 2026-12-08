@@ -3,7 +3,6 @@ import { useEffect, useState, type RefObject } from "react";
 
 import type { App } from "@/api";
 import { submitTarget, urlTarget } from "@/lib/filter";
-import { defaultSearchPlaceholder } from "@/lib/settings";
 
 import { fetchDisplayName, meQueryKey, readCachedName } from "@/lib/session";
 import { shouldFocusSearchOnSlash } from "@/lib/shortcut";
@@ -97,7 +96,7 @@ export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, q
           autoFocus={!editMode}
           disabled={editMode}
           autoComplete="off"
-          placeholder={searchPlaceholder || defaultSearchPlaceholder}
+          placeholder={searchPlaceholder}
           aria-label="Search"
           className={`w-full border-0 border-b-2 border-foreground/40 bg-transparent pt-2 pb-4 text-3xl outline-none ${isLink ? "text-primary underline" : "text-foreground"} placeholder:text-muted-foreground focus:border-foreground/60 disabled:opacity-40`}
         />

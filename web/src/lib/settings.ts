@@ -1,14 +1,14 @@
 import type { Settings, SettingsUpdate } from "@/api";
 
+export const defaultSearchEngine = "https://www.google.com/search?q=";
+
 export const searchEnginePresets = [
   { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
-  { name: "Google", url: "https://www.google.com/search?q=" },
+  { name: "Google", url: defaultSearchEngine },
   { name: "Bing", url: "https://www.bing.com/search?q=" },
   { name: "Brave", url: "https://search.brave.com/search?q=" },
   { name: "Kagi", url: "https://kagi.com/search?q=" },
 ] as const;
-
-export const defaultSearchEngine = searchEnginePresets[1].url;
 
 export const defaultSearchPlaceholder = "Search...";
 export const maxSearchPlaceholderLength = 40;

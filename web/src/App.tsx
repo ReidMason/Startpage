@@ -226,7 +226,7 @@ export function App() {
           <Welcome
             editMode={editMode}
             searchEngine={pageSettings?.searchEngine ?? defaultSearchEngine}
-            searchPlaceholder={pageSettings?.searchPlaceholder ?? defaultSearchPlaceholder}
+            searchPlaceholder={pageSettings?.searchPlaceholder || defaultSearchPlaceholder}
             showName={pageSettings?.showNameInGreeting ?? false}
             query={query}
             onQueryChange={setQuery}

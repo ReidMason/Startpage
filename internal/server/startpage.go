@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -117,7 +118,10 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
-	params := dbgen.UpdateSettingsParams{UserID: userID}
+	params := dbgen.UpdateSettingsParams{
+		UserID:              userID,
+		DefaultSearchEngine: defaultSearchEngine, DefaultSearchPlaceholder: defaultSearchPlaceholder,
+	}
 	if in.SearchEngine != nil {
 		address := strings.TrimSpace(*in.SearchEngine)
 		if !validSearchEngine(address) {
@@ -129,7 +133,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	if in.SearchPlaceholder != nil {
 		placeholder := strings.TrimSpace(*in.SearchPlaceholder)
 		if utf8.RuneCountInString(placeholder) > maxSearchPlaceholderLength {
-			http.Error(w, "searchPlaceholder must be at most 40 characters", http.StatusBadRequest)
+			http.Error(w, fmt.Sprintf("searchPlaceholder must be at most %d characters", maxSearchPlaceholderLength), http.StatusBadRequest)
 			return
 		}
 		if placeholder == "" {
@@ -163,6 +167,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 }
 
 const (
+	defaultSearchEngine        = "https://www.google.com/search?q="
 	defaultSearchPlaceholder   = "Search..."
 	maxSearchPlaceholderLength = 40
 )
@@ -220,7 +225,10 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 		i := index[a.GroupID]
 		out[i].Apps = append(out[i].Apps, appResponse{ID: a.ID, Name: a.Name, URL: a.Url, IconName: a.IconName, IconSvg: a.IconSvg})
 	}
-	settings, err := q.GetSettings(r.Context(), userID)
+	settings, err := q.GetSettings(r.Context(), dbgen.GetSettingsParams{
+		UserID:              userID,
+		DefaultSearchEngine: defaultSearchEngine, DefaultSearchPlaceholder: defaultSearchPlaceholder,
+	})
 	if err != nil {
 		s.auth.internalError(w, err)
 		return
