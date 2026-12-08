@@ -75,7 +75,7 @@ SELECT COALESCE(s.search_engine, @default_search_engine::text)::text AS search_e
        COALESCE(s.show_name_in_greeting, false)::boolean AS show_name_in_greeting,
        COALESCE(s.search_placeholder, @default_search_placeholder::text)::text AS search_placeholder,
        t.id AS theme_id
-FROM (SELECT) d
+FROM (SELECT) one_row
 LEFT JOIN settings s ON s.user_id = @user_id
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL;
 

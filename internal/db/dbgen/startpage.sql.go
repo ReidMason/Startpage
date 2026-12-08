@@ -133,7 +133,7 @@ SELECT COALESCE(s.search_engine, $1::text)::text AS search_engine,
        COALESCE(s.show_name_in_greeting, false)::boolean AS show_name_in_greeting,
        COALESCE(s.search_placeholder, $2::text)::text AS search_placeholder,
        t.id AS theme_id
-FROM (SELECT) d
+FROM (SELECT) one_row
 LEFT JOIN settings s ON s.user_id = $3
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL
 `
