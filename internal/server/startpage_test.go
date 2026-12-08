@@ -39,8 +39,11 @@ type settingsJSON struct {
 }
 
 type startpageJSON struct {
-	Groups   []groupJSON  `json:"groups"`
-	Settings settingsJSON `json:"settings"`
+	Groups           []groupJSON  `json:"groups"`
+	Settings         settingsJSON `json:"settings"`
+	BackgroundImages []struct {
+		ID int64 `json:"id"`
+	} `json:"backgroundImages"`
 }
 
 func (b *browser) do(method, path string, body any) (*http.Response, []byte) {

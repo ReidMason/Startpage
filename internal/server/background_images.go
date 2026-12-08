@@ -13,7 +13,12 @@ import (
 const (
 	maxImageBytes     = 5 << 20
 	maxThumbnailBytes = 256 << 10
+	maxKeptImages     = 5
 )
+
+type backgroundImageResponse struct {
+	ID int64 `json:"id"`
+}
 
 func (s *startpage) uploadBackgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {
 	const formOverhead = 64 << 10
@@ -35,14 +40,24 @@ func (s *startpage) uploadBackgroundImage(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	id, err := s.auth.queries.CreateBackgroundImage(r.Context(), dbgen.CreateBackgroundImageParams{
-		UserID: userID, ContentType: http.DetectContentType(image), Image: image, Thumbnail: thumbnail,
+	ctx := r.Context()
+	var id int64
+	err := s.inTx(ctx, func(q *dbgen.Queries) (err error) {
+		if err = q.LockUser(ctx, userID); err != nil {
+			return err
+		}
+		if id, err = q.CreateBackgroundImage(ctx, dbgen.CreateBackgroundImageParams{
+			UserID: userID, ContentType: http.DetectContentType(image), Image: image, Thumbnail: thumbnail,
+		}); err != nil {
+			return err
+		}
+		return q.EvictBackgroundImages(ctx, dbgen.EvictBackgroundImagesParams{UserID: userID, Keep: maxKeptImages})
 	})
 	if err != nil {
 		s.auth.internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
+	writeJSON(w, http.StatusCreated, backgroundImageResponse{ID: id})
 }
 
 func (s *startpage) imagePart(w http.ResponseWriter, r *http.Request, field string, limit int64) ([]byte, bool) {
@@ -67,6 +82,23 @@ func (s *startpage) imagePart(w http.ResponseWriter, r *http.Request, field stri
 	}
 	http.Error(w, field+" must be JPEG, PNG or WebP", http.StatusUnsupportedMediaType)
 	return nil, false
+}
+
+func (s *startpage) deleteBackgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {
+	id, ok := pathID(w, r, http.StatusNotFound, "background image not found")
+	if !ok {
+		return
+	}
+	n, err := s.auth.queries.DeleteBackgroundImage(r.Context(), dbgen.DeleteBackgroundImageParams{ID: id, UserID: userID})
+	if err != nil {
+		s.auth.internalError(w, err)
+		return
+	}
+	if n == 0 {
+		http.Error(w, "background image not found", http.StatusNotFound)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *startpage) backgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {

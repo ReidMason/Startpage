@@ -94,6 +94,7 @@ func (s *startpage) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/themes", s.authed(s.listThemes))
 	mux.HandleFunc("POST /api/background-images", s.authed(s.uploadBackgroundImage))
 	mux.HandleFunc("GET /api/background-images/{id}", s.authed(s.backgroundImage))
+	mux.HandleFunc("DELETE /api/background-images/{id}", s.authed(s.deleteBackgroundImage))
 	mux.HandleFunc("GET /api/background-images/{id}/thumbnail", s.authed(s.backgroundThumbnail))
 }
 
@@ -168,15 +169,6 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	if in.BackgroundImageID.Set {
 		params.SetBackgroundImageID = true
 		if id := in.BackgroundImageID.Value; id != nil {
-			owned, err := s.auth.queries.OwnsBackgroundImage(r.Context(), dbgen.OwnsBackgroundImageParams{ID: *id, UserID: userID})
-			if err != nil {
-				s.auth.internalError(w, err)
-				return
-			}
-			if !owned {
-				http.Error(w, "backgroundImageId must be one of your images", http.StatusBadRequest)
-				return
-			}
 			params.BackgroundImageID = pgtype.Int8{Int64: *id, Valid: true}
 		}
 	}
@@ -193,11 +185,37 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	if in.ShowNameInGreeting != nil {
 		params.ShowNameInGreeting = pgtype.Bool{Bool: *in.ShowNameInGreeting, Valid: true}
 	}
-	if err := s.auth.queries.UpdateSettings(r.Context(), params); err != nil {
+	err := s.saveSettings(r.Context(), params)
+	if errors.Is(err, errImageNotOwned) {
+		http.Error(w, "backgroundImageId must be one of your images", http.StatusBadRequest)
+		return
+	}
+	if err != nil {
 		s.auth.internalError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+var errImageNotOwned = errors.New("background image not owned")
+
+// saveSettings takes the user row lock so an upload cannot evict the image being made current.
+func (s *startpage) saveSettings(ctx context.Context, params dbgen.UpdateSettingsParams) error {
+	return s.inTx(ctx, func(q *dbgen.Queries) error {
+		if id := params.BackgroundImageID; id.Valid {
+			if err := q.LockUser(ctx, params.UserID); err != nil {
+				return err
+			}
+			used, err := q.UseBackgroundImage(ctx, dbgen.UseBackgroundImageParams{ID: id.Int64, UserID: params.UserID})
+			if err != nil {
+				return err
+			}
+			if used == 0 {
+				return errImageNotOwned
+			}
+		}
+		return q.UpdateSettings(ctx, params)
+	})
 }
 
 const (
@@ -268,7 +286,16 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 		s.auth.internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "settings": settingsResponse{
+	imageIDs, err := q.ListBackgroundImageIDs(r.Context(), userID)
+	if err != nil {
+		s.auth.internalError(w, err)
+		return
+	}
+	images := make([]backgroundImageResponse, len(imageIDs))
+	for i, id := range imageIDs {
+		images[i] = backgroundImageResponse{ID: id}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "backgroundImages": images, "settings": settingsResponse{
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
 		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
 		BackgroundImageID: nullableID(settings.BackgroundImageID),

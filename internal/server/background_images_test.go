@@ -7,6 +7,8 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"slices"
+	"sync"
 	"testing"
 )
 
@@ -179,5 +181,184 @@ func TestUploadedImageBecomesCurrentOnlyWhenSaved(t *testing.T) {
 	}
 	if got := b.startpage().Settings.BackgroundImageID; got != nil {
 		t.Errorf("after clearing backgroundImageId = %d, want null", *got)
+	}
+}
+
+func (b *browser) keptImages() []int64 {
+	b.t.Helper()
+	ids := []int64{}
+	for _, image := range b.startpage().BackgroundImages {
+		ids = append(ids, image.ID)
+	}
+	return ids
+}
+
+func (b *browser) uploadImage() int64 {
+	b.t.Helper()
+	status, id := b.upload(webpBytes, webpBytes)
+	if status != http.StatusCreated {
+		b.t.Fatalf("upload status %d, want 201", status)
+	}
+	return id
+}
+
+func assertKept(t *testing.T, b *browser, want ...int64) {
+	t.Helper()
+	if got := b.keptImages(); !slices.Equal(got, want) {
+		t.Errorf("kept images = %v, want %v", got, want)
+	}
+}
+
+func TestStartpageListsOnlyTheUsersKeptImagesNewestFirst(t *testing.T) {
+	ts, _, provider := startApp(t)
+	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
+	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
+	assertKept(t, alice)
+
+	first, second := alice.uploadImage(), alice.uploadImage()
+
+	assertKept(t, alice, second, first)
+	assertKept(t, bob)
+}
+
+func (b *browser) deleteImage(id int64) int {
+	b.t.Helper()
+	resp, _ := b.do(http.MethodDelete, imagePath(id), nil)
+	return resp.StatusCode
+}
+
+func TestDeletingAnImageIsPermanent(t *testing.T) {
+	b, dbURL := signedIn(t)
+	first, second := b.uploadImage(), b.uploadImage()
+	b.patchSettings(map[string]any{"backgroundImageId": first})
+
+	if status := b.deleteImage(second); status != http.StatusNoContent {
+		t.Fatalf("delete status %d, want 204", status)
+	}
+
+	assertKept(t, b, first)
+	for _, path := range []string{imagePath(second), imagePath(second) + "/thumbnail"} {
+		if resp, _ := b.do(http.MethodGet, path, nil); resp.StatusCode != http.StatusNotFound {
+			t.Errorf("%s: status %d, want 404", path, resp.StatusCode)
+		}
+	}
+	if got := queryInt(t, dbURL, "SELECT count(*) FROM background_images"); got != 1 {
+		t.Errorf("stored images = %d, want 1", got)
+	}
+	if got := b.startpage().Settings.BackgroundImageID; got == nil || *got != first {
+		t.Errorf("backgroundImageId = %v, want %d", got, first)
+	}
+	if status := b.deleteImage(second); status != http.StatusNotFound {
+		t.Errorf("deleting again: status %d, want 404", status)
+	}
+}
+
+func TestDeletingTheCurrentImageLeavesNoBackground(t *testing.T) {
+	b, _ := signedIn(t)
+	first, second := b.uploadImage(), b.uploadImage()
+	b.patchSettings(map[string]any{"backgroundImageId": second, "backgroundBlur": 30})
+
+	b.deleteImage(second)
+
+	got := b.startpage().Settings
+	if got.BackgroundImageID != nil || got.BackgroundBlur != 30 || !got.BackgroundEnabled {
+		t.Errorf("settings = %+v, want no image with blur and on/off kept", got)
+	}
+	assertKept(t, b, first)
+}
+
+func TestAUserCannotDeleteAnotherUsersImage(t *testing.T) {
+	ts, _, provider := startApp(t)
+	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
+	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
+	id := alice.uploadImage()
+
+	if status := newBrowser(t, ts).deleteImage(id); status != http.StatusUnauthorized {
+		t.Errorf("anonymous delete: status %d, want 401", status)
+	}
+	if status := bob.deleteImage(id); status != http.StatusNotFound {
+		t.Errorf("bob delete: status %d, want 404", status)
+	}
+	assertKept(t, alice, id)
+}
+
+func (b *browser) uploadImages(n int) []int64 {
+	b.t.Helper()
+	ids := make([]int64, n)
+	for i := range ids {
+		ids[i] = b.uploadImage()
+	}
+	return ids
+}
+
+func TestASixthUploadEvictsTheLeastRecentlyUploadedImage(t *testing.T) {
+	ts, dbURL, provider := startApp(t)
+	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
+	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
+	bobs := bob.uploadImage()
+	ids := alice.uploadImages(5)
+	assertKept(t, alice, ids[4], ids[3], ids[2], ids[1], ids[0])
+
+	sixth := alice.uploadImage()
+
+	assertKept(t, alice, sixth, ids[4], ids[3], ids[2], ids[1])
+	assertKept(t, bob, bobs)
+	if got := queryInt(t, dbURL, "SELECT count(*) FROM background_images WHERE id = $1", ids[0]); got != 0 {
+		t.Error("evicted image is still stored")
+	}
+}
+
+func TestSavingAnImageAsCurrentCountsAsUsingIt(t *testing.T) {
+	b, _ := signedIn(t)
+	ids := b.uploadImages(5)
+	b.patchSettings(map[string]any{"backgroundImageId": ids[0]})
+	b.patchSettings(map[string]any{"backgroundImageId": ids[4]})
+
+	sixth := b.uploadImage()
+
+	assertKept(t, b, sixth, ids[4], ids[3], ids[2], ids[0])
+}
+
+func TestTheCurrentImageIsNeverEvicted(t *testing.T) {
+	b, _ := signedIn(t)
+	current := b.uploadImage()
+	b.patchSettings(map[string]any{"backgroundImageId": current, "backgroundEnabled": false})
+
+	ids := b.uploadImages(6)
+
+	assertKept(t, b, ids[5], ids[4], ids[3], ids[2], current)
+	if got := b.startpage().Settings.BackgroundImageID; got == nil || *got != current {
+		t.Errorf("backgroundImageId = %v, want %d", got, current)
+	}
+}
+
+func TestAnUploadTrimsExcessImagesAccumulatedBeforeTheLimit(t *testing.T) {
+	b, dbURL := signedIn(t)
+	ids := b.uploadImages(5)
+	execSQL(t, dbURL, `INSERT INTO background_images (user_id, content_type, image, thumbnail, last_used_at)
+		SELECT user_id, content_type, image, thumbnail, now() - interval '1 day'
+		FROM background_images, generate_series(1, 3) WHERE id = $1`, ids[0])
+
+	latest := b.uploadImage()
+
+	assertKept(t, b, latest, ids[4], ids[3], ids[2], ids[1])
+}
+
+func TestConcurrentUploadsKeepAtMostFiveImages(t *testing.T) {
+	b, dbURL := signedIn(t)
+	b.uploadImages(5)
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if status, _ := b.upload(webpBytes, webpBytes); status != http.StatusCreated {
+				t.Errorf("upload status %d, want 201", status)
+			}
+		})
+	}
+	wg.Wait()
+
+	if got := queryInt(t, dbURL, "SELECT count(*) FROM background_images"); got != 5 {
+		t.Errorf("stored images = %d, want 5", got)
 	}
 }

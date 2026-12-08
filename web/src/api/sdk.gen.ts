@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArrangeStartpageData, ArrangeStartpageErrors, ArrangeStartpageResponses, CreateAppData, CreateAppErrors, CreateAppResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAppData, DeleteAppErrors, DeleteAppResponses, GetBackgroundImageData, GetBackgroundImageErrors, GetBackgroundImageResponses, GetBackgroundThumbnailData, GetBackgroundThumbnailErrors, GetBackgroundThumbnailResponses, GetMeData, GetMeErrors, GetMeResponses, GetStartpageData, GetStartpageErrors, GetStartpageResponses, ListThemesData, ListThemesErrors, ListThemesResponses, LogoutData, LogoutResponses, RestoreAppData, RestoreAppErrors, RestoreAppResponses, UpdateAppData, UpdateAppErrors, UpdateAppResponses, UpdateGroupData, UpdateGroupErrors, UpdateGroupResponses, UpdateSettingsData, UpdateSettingsErrors, UpdateSettingsResponses, UploadBackgroundImageData, UploadBackgroundImageErrors, UploadBackgroundImageResponses } from './types.gen';
+import type { ArrangeStartpageData, ArrangeStartpageErrors, ArrangeStartpageResponses, CreateAppData, CreateAppErrors, CreateAppResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAppData, DeleteAppErrors, DeleteAppResponses, DeleteBackgroundImageData, DeleteBackgroundImageErrors, DeleteBackgroundImageResponses, GetBackgroundImageData, GetBackgroundImageErrors, GetBackgroundImageResponses, GetBackgroundThumbnailData, GetBackgroundThumbnailErrors, GetBackgroundThumbnailResponses, GetMeData, GetMeErrors, GetMeResponses, GetStartpageData, GetStartpageErrors, GetStartpageResponses, ListThemesData, ListThemesErrors, ListThemesResponses, LogoutData, LogoutResponses, RestoreAppData, RestoreAppErrors, RestoreAppResponses, UpdateAppData, UpdateAppErrors, UpdateAppResponses, UpdateGroupData, UpdateGroupErrors, UpdateGroupResponses, UpdateSettingsData, UpdateSettingsErrors, UpdateSettingsResponses, UploadBackgroundImageData, UploadBackgroundImageErrors, UploadBackgroundImageResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -132,6 +132,11 @@ export const uploadBackgroundImage = <ThrowOnError extends boolean = false>(opti
         ...options.headers
     }
 });
+
+/**
+ * Permanently delete a Background image; deleting the current one leaves none
+ */
+export const deleteBackgroundImage = <ThrowOnError extends boolean = false>(options: Options<DeleteBackgroundImageData, ThrowOnError>): RequestResult<DeleteBackgroundImageResponses, DeleteBackgroundImageErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBackgroundImageResponses, DeleteBackgroundImageErrors, ThrowOnError>({ url: '/api/background-images/{id}', ...options });
 
 /**
  * The full Background image, cacheable privately and forever

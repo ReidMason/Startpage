@@ -34,6 +34,43 @@ func (q *Queries) CreateBackgroundImage(ctx context.Context, arg CreateBackgroun
 	return id, err
 }
 
+const deleteBackgroundImage = `-- name: DeleteBackgroundImage :execrows
+DELETE FROM background_images WHERE id = $1 AND user_id = $2
+`
+
+type DeleteBackgroundImageParams struct {
+	ID     int64
+	UserID int64
+}
+
+func (q *Queries) DeleteBackgroundImage(ctx context.Context, arg DeleteBackgroundImageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBackgroundImage, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const evictBackgroundImages = `-- name: EvictBackgroundImages :exec
+DELETE FROM background_images WHERE id IN (
+    SELECT b.id FROM background_images b
+    LEFT JOIN settings s ON s.user_id = b.user_id AND s.background_image_id = b.id
+    WHERE b.user_id = $1
+    ORDER BY (s.user_id IS NOT NULL) DESC, b.last_used_at DESC, b.id DESC
+    OFFSET $2::integer
+)
+`
+
+type EvictBackgroundImagesParams struct {
+	UserID int64
+	Keep   int32
+}
+
+func (q *Queries) EvictBackgroundImages(ctx context.Context, arg EvictBackgroundImagesParams) error {
+	_, err := q.db.Exec(ctx, evictBackgroundImages, arg.UserID, arg.Keep)
+	return err
+}
+
 const getBackgroundImage = `-- name: GetBackgroundImage :one
 SELECT content_type, image FROM background_images WHERE id = $1 AND user_id = $2
 `
@@ -71,18 +108,43 @@ func (q *Queries) GetBackgroundThumbnail(ctx context.Context, arg GetBackgroundT
 	return thumbnail, err
 }
 
-const ownsBackgroundImage = `-- name: OwnsBackgroundImage :one
-SELECT EXISTS (SELECT 1 FROM background_images WHERE id = $1 AND user_id = $2)
+const listBackgroundImageIDs = `-- name: ListBackgroundImageIDs :many
+SELECT id FROM background_images WHERE user_id = $1 ORDER BY id DESC
 `
 
-type OwnsBackgroundImageParams struct {
+func (q *Queries) ListBackgroundImageIDs(ctx context.Context, userID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listBackgroundImageIDs, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const useBackgroundImage = `-- name: UseBackgroundImage :execrows
+UPDATE background_images SET last_used_at = now() WHERE id = $1 AND user_id = $2
+`
+
+type UseBackgroundImageParams struct {
 	ID     int64
 	UserID int64
 }
 
-func (q *Queries) OwnsBackgroundImage(ctx context.Context, arg OwnsBackgroundImageParams) (bool, error) {
-	row := q.db.QueryRow(ctx, ownsBackgroundImage, arg.ID, arg.UserID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+func (q *Queries) UseBackgroundImage(ctx context.Context, arg UseBackgroundImageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, useBackgroundImage, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

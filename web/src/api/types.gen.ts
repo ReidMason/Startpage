@@ -189,6 +189,10 @@ export type Theme = {
 };
 
 export type Startpage = {
+    /**
+     * The User's kept Background images, newest first
+     */
+    backgroundImages: Array<BackgroundImage>;
     groups: Array<Group>;
     settings: Settings;
 };
@@ -570,6 +574,35 @@ export type UploadBackgroundImageResponses = {
 };
 
 export type UploadBackgroundImageResponse = UploadBackgroundImageResponses[keyof UploadBackgroundImageResponses];
+
+export type DeleteBackgroundImageData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/background-images/{id}';
+};
+
+export type DeleteBackgroundImageErrors = {
+    /**
+     * Missing, expired or revoked Session
+     */
+    401: unknown;
+    /**
+     * The image does not exist or belongs to another User
+     */
+    404: unknown;
+};
+
+export type DeleteBackgroundImageResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteBackgroundImageResponse = DeleteBackgroundImageResponses[keyof DeleteBackgroundImageResponses];
 
 export type GetBackgroundImageData = {
     body?: never;

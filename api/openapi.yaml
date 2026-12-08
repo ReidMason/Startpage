@@ -278,6 +278,23 @@ paths:
           description: Missing, expired or revoked Session
         "404":
           description: The image does not exist or belongs to another User
+    delete:
+      operationId: deleteBackgroundImage
+      summary: Permanently delete a Background image; deleting the current one leaves none
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Missing, expired or revoked Session
+        "404":
+          description: The image does not exist or belongs to another User
   /api/background-images/{id}/thumbnail:
     get:
       operationId: getBackgroundThumbnail
@@ -519,8 +536,13 @@ components:
           description: CSS colour
     Startpage:
       type: object
-      required: [groups, settings]
+      required: [groups, settings, backgroundImages]
       properties:
+        backgroundImages:
+          type: array
+          description: The User's kept Background images, newest first
+          items:
+            $ref: "#/components/schemas/BackgroundImage"
         groups:
           type: array
           items:
