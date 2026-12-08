@@ -53,6 +53,8 @@ type Setting struct {
 	ShowNameInGreeting bool
 	SearchPlaceholder  string
 	ThemeID            pgtype.Int8
+	ShowWeather        bool
+	DetailedWeather    bool
 	BackgroundImageID  pgtype.Int8
 	BackgroundEnabled  bool
 	BackgroundBlur     int32

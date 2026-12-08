@@ -1,28 +1,21 @@
 import { getMe, logout } from "@/api";
 import { clearCachedStartpage } from "@/lib/startpage";
+import { browserStorage, withStorage } from "@/lib/storage";
 
 const NAME_KEY = "startpage:displayName";
 
 export const meQueryKey = ["me"] as const;
 
-function withStorage<T>(fallback: T, op: (storage: Storage) => T): T {
-  try {
-    return op(localStorage);
-  } catch {
-    return fallback;
-  }
-}
-
 export function readCachedName(): string | undefined {
-  return withStorage(undefined, (s) => s.getItem(NAME_KEY) ?? undefined);
+  return withStorage(browserStorage, undefined, (s) => s.getItem(NAME_KEY) ?? undefined);
 }
 
 function writeCachedName(name: string) {
-  withStorage(undefined, (s) => s.setItem(NAME_KEY, name));
+  withStorage(browserStorage, undefined, (s) => s.setItem(NAME_KEY, name));
 }
 
 function clearCachedName() {
-  withStorage(undefined, (s) => s.removeItem(NAME_KEY));
+  withStorage(browserStorage, undefined, (s) => s.removeItem(NAME_KEY));
 }
 
 export function goToLogin() {

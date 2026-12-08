@@ -419,7 +419,7 @@ components:
           type: boolean
     Settings:
       type: object
-      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, backgroundImageId, backgroundEnabled, backgroundBlur]
+      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather, detailedWeather, backgroundImageId, backgroundEnabled, backgroundBlur]
       properties:
         searchEngine:
           type: string
@@ -434,6 +434,12 @@ components:
           format: int64
           nullable: true
           description: The chosen Theme; null means System. Also null while the chosen Theme is removed.
+        showWeather:
+          type: boolean
+          description: Show Weather beside the greeting; defaults to false
+        detailedWeather:
+          type: boolean
+          description: Add rain chance and feels-like temperature to Weather; defaults to false
         backgroundImageId:
           type: integer
           format: int64
@@ -464,6 +470,10 @@ components:
           format: int64
           nullable: true
           description: Must be an existing Theme; null returns to System
+        showWeather:
+          type: boolean
+        detailedWeather:
+          type: boolean
         backgroundImageId:
           type: integer
           format: int64

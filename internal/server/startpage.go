@@ -45,6 +45,8 @@ type settingsResponse struct {
 	ShowNameInGreeting bool   `json:"showNameInGreeting"`
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
+	ShowWeather        bool   `json:"showWeather"`
+	DetailedWeather    bool   `json:"detailedWeather"`
 	BackgroundImageID  *int64 `json:"backgroundImageId"`
 	BackgroundEnabled  bool   `json:"backgroundEnabled"`
 	BackgroundBlur     int32  `json:"backgroundBlur"`
@@ -117,6 +119,8 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		ShowNameInGreeting *bool      `json:"showNameInGreeting"`
 		SearchPlaceholder  *string    `json:"searchPlaceholder"`
 		ThemeID            optionalID `json:"themeId"`
+		ShowWeather        *bool      `json:"showWeather"`
+		DetailedWeather    *bool      `json:"detailedWeather"`
 		BackgroundImageID  optionalID `json:"backgroundImageId"`
 		BackgroundEnabled  *bool      `json:"backgroundEnabled"`
 		BackgroundBlur     *int32     `json:"backgroundBlur"`
@@ -124,7 +128,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -184,6 +188,12 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	}
 	if in.ShowNameInGreeting != nil {
 		params.ShowNameInGreeting = pgtype.Bool{Bool: *in.ShowNameInGreeting, Valid: true}
+	}
+	if in.ShowWeather != nil {
+		params.ShowWeather = pgtype.Bool{Bool: *in.ShowWeather, Valid: true}
+	}
+	if in.DetailedWeather != nil {
+		params.DetailedWeather = pgtype.Bool{Bool: *in.DetailedWeather, Valid: true}
 	}
 	err := s.saveSettings(r.Context(), params)
 	if errors.Is(err, errImageNotOwned) {
@@ -298,6 +308,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "backgroundImages": images, "settings": settingsResponse{
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
 		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
+		ShowWeather: settings.ShowWeather, DetailedWeather: settings.DetailedWeather,
 		BackgroundImageID: nullableID(settings.BackgroundImageID),
 		BackgroundEnabled: settings.BackgroundEnabled, BackgroundBlur: settings.BackgroundBlur,
 	}})

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type RefObject } from "react";
 
 import type { App } from "@/api";
+import { Weather } from "@/components/Weather";
 import { submitTarget, urlTarget } from "@/lib/filter";
 
 import { fetchDisplayName, meQueryKey, readCachedName } from "@/lib/session";
@@ -36,6 +37,8 @@ type Props = {
   searchEngine: string;
   searchPlaceholder: string;
   showName: boolean;
+  showWeather: boolean;
+  detailedWeather: boolean;
   query: string;
   onQueryChange: (query: string) => void;
   onEscape: () => void;
@@ -44,7 +47,7 @@ type Props = {
   onFocusChange: (focused: boolean) => void;
 };
 
-export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, query, onQueryChange, onEscape, bestMatch, inputRef, onFocusChange }: Props) {
+export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, showWeather, detailedWeather, query, onQueryChange, onEscape, bestMatch, inputRef, onFocusChange }: Props) {
   const { data: name } = useQuery({
     queryKey: meQueryKey,
     queryFn: fetchDisplayName,
@@ -101,9 +104,12 @@ export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, q
           className={`w-full border-0 border-b-2 border-foreground/40 bg-transparent pt-2 pb-4 text-3xl outline-none ${isLink ? "text-primary underline" : "text-foreground"} placeholder:text-muted-foreground focus:border-foreground/60 disabled:opacity-40`}
         />
       </form>
-      <div>
-        <div className="mb-3 text-xl font-semibold">{formatDate(now)}</div>
-        <div className="text-4xl font-bold md:text-5xl">{showName && name ? `${greetingFor(now)}, ${name}` : greetingFor(now)}</div>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div className="mb-3 text-xl font-semibold">{formatDate(now)}</div>
+          <div className="text-4xl font-bold md:text-5xl">{showName && name ? `${greetingFor(now)}, ${name}` : greetingFor(now)}</div>
+        </div>
+        {showWeather && <Weather detailed={detailedWeather} />}
       </div>
     </div>
   );

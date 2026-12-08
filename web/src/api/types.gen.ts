@@ -81,6 +81,14 @@ export type Settings = {
      */
     themeId: number | null;
     /**
+     * Show Weather beside the greeting; defaults to false
+     */
+    showWeather: boolean;
+    /**
+     * Add rain chance and feels-like temperature to Weather; defaults to false
+     */
+    detailedWeather: boolean;
+    /**
      * The current Background image; null means none
      */
     backgroundImageId: number | null;
@@ -105,6 +113,8 @@ export type SettingsUpdate = {
      * Must be an existing Theme; null returns to System
      */
     themeId?: number | null;
+    showWeather?: boolean;
+    detailedWeather?: boolean;
     /**
      * Must be one of the User's own Background images; null shows none
      */
