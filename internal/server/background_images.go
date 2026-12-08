@@ -85,20 +85,9 @@ func (s *startpage) imagePart(w http.ResponseWriter, r *http.Request, field stri
 }
 
 func (s *startpage) deleteBackgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {
-	id, ok := pathID(w, r, http.StatusNotFound, "background image not found")
-	if !ok {
-		return
-	}
-	n, err := s.auth.queries.DeleteBackgroundImage(r.Context(), dbgen.DeleteBackgroundImageParams{ID: id, UserID: userID})
-	if err != nil {
-		s.auth.internalError(w, err)
-		return
-	}
-	if n == 0 {
-		http.Error(w, "background image not found", http.StatusNotFound)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	s.deleteOwned(w, r, "background image not found", func(id int64) (int64, error) {
+		return s.auth.queries.DeleteBackgroundImage(r.Context(), dbgen.DeleteBackgroundImageParams{ID: id, UserID: userID})
+	})
 }
 
 func (s *startpage) backgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {

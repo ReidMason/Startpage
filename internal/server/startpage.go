@@ -393,17 +393,23 @@ func (s *startpage) updateApp(w http.ResponseWriter, r *http.Request, userID int
 }
 
 func (s *startpage) deleteApp(w http.ResponseWriter, r *http.Request, userID int64) {
-	id, ok := pathID(w, r, http.StatusNotFound, "app not found")
+	s.deleteOwned(w, r, "app not found", func(id int64) (int64, error) {
+		return s.auth.queries.DeleteApp(r.Context(), dbgen.DeleteAppParams{ID: id, UserID: userID})
+	})
+}
+
+func (s *startpage) deleteOwned(w http.ResponseWriter, r *http.Request, notFound string, del func(id int64) (int64, error)) {
+	id, ok := pathID(w, r, http.StatusNotFound, notFound)
 	if !ok {
 		return
 	}
-	n, err := s.auth.queries.DeleteApp(r.Context(), dbgen.DeleteAppParams{ID: id, UserID: userID})
+	n, err := del(id)
 	if err != nil {
 		s.auth.internalError(w, err)
 		return
 	}
 	if n == 0 {
-		http.Error(w, "app not found", http.StatusNotFound)
+		http.Error(w, notFound, http.StatusNotFound)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
