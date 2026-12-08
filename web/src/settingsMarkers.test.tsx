@@ -24,6 +24,7 @@ test("the footer names the Settings sections with unsaved changes until Discard"
 
   expect(drawer.queryByText(/Unsaved changes in/)).not.toBeInTheDocument();
   await openSection("Background");
+  await user.click(drawer.getByRole("button", { name: "Previous images (1)" }));
   await user.click(drawer.getByRole("button", { name: "Use image 1" }));
   await openSection("Search");
   await user.type(drawer.getByRole("textbox", { name: "Search placeholder" }), " the web");
