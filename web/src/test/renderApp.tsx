@@ -22,7 +22,7 @@ export async function openSettings(options?: FakeApiOptions) {
   const app = renderApp(options);
   await app.user.click(screen.getByRole("button", { name: "Edit" }));
   const drawer = within(screen.getByRole("complementary", { name: "Settings" }));
-  await drawer.findByRole("textbox", { name: "Search engine" });
+  await drawer.findByRole("textbox", { name: "Search placeholder" });
   const openSection = (name: string) => app.user.click(drawer.getByRole("button", { name }));
   return { ...app, drawer, openSection };
 }
