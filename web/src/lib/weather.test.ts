@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadWeather, readFreshWeather, type WeatherDeps } from "./weather";
 
 const hour = (iso: string) => Date.parse(iso) / 1000;
@@ -71,6 +71,23 @@ describe("loadWeather", () => {
     const { deps } = fakes(openMeteo({ is_day: 0 }));
 
     expect(await loadWeather(deps)).toMatchObject({ description: "Clear", icon: "lucide:moon" });
+  });
+});
+
+describe("an unanswered location prompt", () => {
+  it("hides Weather after 30 seconds", async () => {
+    vi.useFakeTimers();
+    const { deps } = fakes();
+    deps.getPosition = () => new Promise(() => {});
+    let weather: unknown = "loading";
+
+    void loadWeather(deps).then((result) => (weather = result));
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(weather).toBe("loading");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(weather).toBeNull();
+
+    vi.useRealTimers();
   });
 });
 

@@ -89,6 +89,16 @@ function toWeather({ current, hourly }: Forecast): Weather {
   return { description, icon, ...readings };
 }
 
+const positionTimeoutMs = 30_000;
+
+// geolocation's own timeout only starts once permission is granted
+function withPositionTimeout<T>(position: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("position timed out")), positionTimeoutMs);
+    position.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 const cacheKey = "startpage:weather";
 const freshForMs = 60 * 60 * 1000;
 
@@ -113,7 +123,7 @@ export async function loadWeather(deps: WeatherDeps): Promise<Weather | null> {
   const cached = readFreshWeather(deps);
   if (cached) return cached;
   try {
-    const response = await deps.fetch(forecastUrl(await deps.getPosition()));
+    const response = await deps.fetch(forecastUrl(await withPositionTimeout(deps.getPosition())));
     if (!response.ok) return null;
     const weather = toWeather((await response.json()) as Forecast);
     cacheWeather(deps, weather);
