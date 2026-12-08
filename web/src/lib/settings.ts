@@ -12,6 +12,7 @@ export const searchEnginePresets = [
 
 export const defaultSearchPlaceholder = "Search...";
 export const maxSearchPlaceholderLength = 40;
+export const maxBackgroundBlur = 100;
 
 export function isValidSearchEngine(address: string): boolean {
   try {
@@ -29,7 +30,15 @@ export function changedSettings(saved: Settings, draft: Settings): SettingsUpdat
   if (draft.showNameInGreeting !== saved.showNameInGreeting) changes.showNameInGreeting = draft.showNameInGreeting;
   if (draft.themeId !== saved.themeId) changes.themeId = draft.themeId;
   if (draft.backgroundImageId !== saved.backgroundImageId) changes.backgroundImageId = draft.backgroundImageId;
+  if (draft.backgroundEnabled !== saved.backgroundEnabled) changes.backgroundEnabled = draft.backgroundEnabled;
+  if (draft.backgroundBlur !== saved.backgroundBlur) changes.backgroundBlur = draft.backgroundBlur;
   return changes;
 }
+
+export const withUploadedImage = (settings: Settings, backgroundImageId: number): Settings => ({
+  ...settings,
+  backgroundImageId,
+  backgroundEnabled: true,
+});
 
 export const isDirty = (saved: Settings, draft: Settings) => Object.keys(changedSettings(saved, draft)).length > 0;

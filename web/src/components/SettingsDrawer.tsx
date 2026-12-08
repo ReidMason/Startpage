@@ -1,7 +1,7 @@
 import type { Settings, Theme } from "@/api";
 import { acceptedImageTypes } from "@/lib/backgroundImage";
 import { themeLabel } from "@/lib/theme";
-import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
+import { defaultSearchPlaceholder, isValidSearchEngine, maxBackgroundBlur, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
 type Props = {
   draft: Settings | undefined;
@@ -107,6 +107,34 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading,
             </label>
             {uploading && <p role="status" className="text-sm text-muted-foreground">Uploading...</p>}
             {uploadError && <p role="alert" className="text-sm text-destructive">{uploadError}</p>}
+            {draft.backgroundImageId !== null && (
+              <>
+                <label className="flex items-center justify-between gap-4 text-sm font-semibold">
+                  Show background image
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={draft.backgroundEnabled}
+                    onChange={(e) => onChange({ ...draft, backgroundEnabled: e.target.checked })}
+                    className="size-4 accent-primary"
+                  />
+                </label>
+                <label className="block text-sm font-semibold">
+                  <span className="flex justify-between">
+                    Background blur
+                    <span className="font-normal text-muted-foreground">{draft.backgroundBlur}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={maxBackgroundBlur}
+                    value={draft.backgroundBlur}
+                    onChange={(e) => onChange({ ...draft, backgroundBlur: Number(e.target.value) })}
+                    className="mt-2 block w-full accent-primary"
+                  />
+                </label>
+              </>
+            )}
           </section>
         )}
         {draft && (

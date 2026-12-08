@@ -26,7 +26,7 @@ import { uploadImage } from "@/lib/backgroundImage";
 import { filterApps, isFilterQuery } from "@/lib/filter";
 import { signOut } from "@/lib/session";
 import { applyTheme, cacheTheme, resolveTheme, usePrefersDark } from "@/lib/theme";
-import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty } from "@/lib/settings";
+import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty, withUploadedImage } from "@/lib/settings";
 import {
   fetchStartpage,
   optimisticStartpage,
@@ -204,12 +204,12 @@ export function App() {
       saveSettings.reset();
       setSettingsDraft((current) => {
         const base = current ?? queryClient.getQueryData<Startpage>(startpageQueryKey)?.settings;
-        return base ? { ...base, backgroundImageId } : current;
+        return base ? withUploadedImage(base, backgroundImageId) : current;
       });
     },
   });
   const pageSettings = editMode ? draft : saved;
-  const backgroundImageId = pageSettings?.backgroundImageId ?? null;
+  const backgroundImageId = pageSettings?.backgroundEnabled ? pageSettings.backgroundImageId : null;
   const filterResults = startpage && filtering ? filterApps(startpage.groups.flatMap((g) => g.apps), query) : [];
   const clearQueryAndFocus = () => {
     setQuery("");
@@ -218,7 +218,9 @@ export function App() {
 
   return (
     <div className="isolate flex min-h-screen bg-secondary font-sans text-foreground">
-      {backgroundImageId !== null && <BackgroundImage key={backgroundImageId} id={backgroundImageId} />}
+      {backgroundImageId != null && (
+        <BackgroundImage key={backgroundImageId} id={backgroundImageId} blur={pageSettings?.backgroundBlur ?? 0} />
+      )}
       {editMode && (
         <SettingsDrawer
           draft={draft}
