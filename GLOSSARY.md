@@ -9,7 +9,7 @@ A person who signs in through Authentik and owns exactly one Startpage.
 _Avoid_: Account, member, profile
 
 **Startpage**:
-A User's personal page: their Apps, search (Search engine and Search placeholder), greeting, weather and Theme. Fully independent from every other User's.
+A User's personal page: their Apps, search (Search engine and Search placeholder), greeting, weather, Theme and Background image. Fully independent from every other User's.
 _Avoid_: Dashboard, homepage, config
 
 **App**:
@@ -23,6 +23,10 @@ _Avoid_: Section, folder, category
 **Theme**:
 A named colour scheme a User picks for their Startpage from a shared set of presets. With no Theme chosen the Startpage is on System, which follows the browser's light or dark preference.
 _Avoid_: Skin, palette
+
+**Background image**:
+A picture a User uploads to show behind their own Startpage. A User keeps up to five, one of them current, so they can switch back. Showing it can be turned off without deleting it.
+_Avoid_: Wallpaper, background (a Theme colour)
 
 **Session**:
 A signed-in browser's long-lived, revocable authorisation to act as a User.
