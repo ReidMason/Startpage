@@ -71,17 +71,17 @@ UPDATE groups SET
 WHERE id = @id AND user_id = @user_id;
 
 -- name: GetSettings :one
-SELECT COALESCE(s.search_engine, d.search_engine)::text AS search_engine,
-       COALESCE(s.show_name_in_greeting, d.show_name_in_greeting)::boolean AS show_name_in_greeting,
-       COALESCE(s.search_placeholder, d.search_placeholder)::text AS search_placeholder,
+SELECT COALESCE(s.search_engine, @default_search_engine::text)::text AS search_engine,
+       COALESCE(s.show_name_in_greeting, false)::boolean AS show_name_in_greeting,
+       COALESCE(s.search_placeholder, @default_search_placeholder::text)::text AS search_placeholder,
        t.id AS theme_id
-FROM (SELECT 'https://www.google.com/search?q=' AS search_engine, false AS show_name_in_greeting, 'Search...' AS search_placeholder) d
+FROM (SELECT) d
 LEFT JOIN settings s ON s.user_id = @user_id
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL;
 
 -- name: UpdateSettings :exec
 INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id)
-VALUES (@user_id, COALESCE(sqlc.narg('search_engine')::text, 'https://www.google.com/search?q='), COALESCE(sqlc.narg('show_name_in_greeting')::boolean, false), COALESCE(sqlc.narg('search_placeholder')::text, 'Search...'), sqlc.narg('theme_id')::bigint)
+VALUES (@user_id, COALESCE(sqlc.narg('search_engine')::text, @default_search_engine::text), COALESCE(sqlc.narg('show_name_in_greeting')::boolean, false), COALESCE(sqlc.narg('search_placeholder')::text, @default_search_placeholder::text), sqlc.narg('theme_id')::bigint)
 ON CONFLICT (user_id) DO UPDATE SET
     search_engine = COALESCE(sqlc.narg('search_engine')::text, settings.search_engine),
     show_name_in_greeting = COALESCE(sqlc.narg('show_name_in_greeting')::boolean, settings.show_name_in_greeting),
