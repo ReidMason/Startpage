@@ -171,16 +171,17 @@ export function App() {
     cacheTheme(localStorage, resolveTheme(themes, savedThemeId, prefersDark));
   }, [themes, startpage, shownThemeId, savedThemeId, prefersDark]);
   const dirty = !!saved && !!draft && isDirty(saved, draft);
-  const discardDraft = () => {
+  const resetSettingsMutations = () => {
     saveSettings.reset();
     upload.reset();
-    removeImage.reset();
+    deleteImage.reset();
+  };
+  const discardDraft = () => {
+    resetSettingsMutations();
     setSettingsDraft(null);
   };
   const exitEditMode = () => {
-    saveSettings.reset();
-    upload.reset();
-    removeImage.reset();
+    resetSettingsMutations();
     setEditMode(false);
     setEditing(null);
   };
@@ -213,7 +214,7 @@ export function App() {
       refresh();
     },
   });
-  const removeImage = useMutation({
+  const deleteImage = useMutation({
     mutationFn: async (id: number) => {
       const res = await deleteBackgroundImage({ path: { id } });
       if (res.error && res.response?.status !== 404) throw new Error(`deleting image failed: ${res.response?.status}`);
@@ -246,17 +247,19 @@ export function App() {
       {editMode && (
         <SettingsDrawer
           draft={draft}
-          images={startpage?.backgroundImages ?? []}
           themes={themes ?? []}
           dirty={dirty}
           saving={saveSettings.isPending}
           error={saveSettings.isError}
-          uploading={upload.isPending}
-          uploadError={upload.error?.message}
-          onUpload={upload.mutate}
-          deletingImage={removeImage.isPending}
-          deleteImageError={removeImage.isError}
-          onDeleteImage={removeImage.mutate}
+          imageControls={{
+            images: startpage?.backgroundImages ?? [],
+            uploading: upload.isPending,
+            uploadError: upload.error?.message,
+            onUpload: upload.mutate,
+            deleting: deleteImage.isPending,
+            deleteError: deleteImage.isError,
+            onDelete: deleteImage.mutate,
+          }}
           onChange={(next) => {
             saveSettings.reset();
             setSettingsDraft(next);

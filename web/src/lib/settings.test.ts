@@ -31,7 +31,7 @@ describe("changedSettings", () => {
 });
 
 describe("withSelectedImage", () => {
-  it("selects the image and turns the background on, keeping the blur", () => {
+  it("selects the image and turns the Background image on, keeping the blur", () => {
     const off = { ...saved, backgroundEnabled: false, backgroundBlur: 40 };
     expect(withSelectedImage(off, 7)).toEqual({ ...off, backgroundImageId: 7, backgroundEnabled: true });
   });

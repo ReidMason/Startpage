@@ -253,7 +253,7 @@ func TestDeletingAnImageIsPermanent(t *testing.T) {
 	}
 }
 
-func TestDeletingTheCurrentImageLeavesNoBackground(t *testing.T) {
+func TestDeletingTheCurrentImageLeavesNoBackgroundImage(t *testing.T) {
 	b, _ := signedIn(t)
 	first, second := b.uploadImage(), b.uploadImage()
 	b.patchSettings(map[string]any{"backgroundImageId": second, "backgroundBlur": 30})

@@ -16,6 +16,8 @@ const (
 	maxKeptImages     = 5
 )
 
+const imageNotFound = "background image not found"
+
 type backgroundImageResponse struct {
 	ID int64 `json:"id"`
 }
@@ -32,11 +34,11 @@ func (s *startpage) uploadBackgroundImage(w http.ResponseWriter, r *http.Request
 		return
 	}
 	defer r.MultipartForm.RemoveAll() //nolint:errcheck // best-effort temp file cleanup
-	image, ok := s.imagePart(w, r, "image", maxImageBytes)
+	image, contentType, ok := s.imagePart(w, r, "image", maxImageBytes)
 	if !ok {
 		return
 	}
-	thumbnail, ok := s.imagePart(w, r, "thumbnail", maxThumbnailBytes)
+	thumbnail, _, ok := s.imagePart(w, r, "thumbnail", maxThumbnailBytes)
 	if !ok {
 		return
 	}
@@ -47,7 +49,7 @@ func (s *startpage) uploadBackgroundImage(w http.ResponseWriter, r *http.Request
 			return err
 		}
 		if id, err = q.CreateBackgroundImage(ctx, dbgen.CreateBackgroundImageParams{
-			UserID: userID, ContentType: http.DetectContentType(image), Image: image, Thumbnail: thumbnail,
+			UserID: userID, ContentType: contentType, Image: image, Thumbnail: thumbnail,
 		}); err != nil {
 			return err
 		}
@@ -60,38 +62,38 @@ func (s *startpage) uploadBackgroundImage(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusCreated, backgroundImageResponse{ID: id})
 }
 
-func (s *startpage) imagePart(w http.ResponseWriter, r *http.Request, field string, limit int64) ([]byte, bool) {
+func (s *startpage) imagePart(w http.ResponseWriter, r *http.Request, field string, limit int64) (data []byte, contentType string, ok bool) {
 	file, header, err := r.FormFile(field)
 	if err != nil {
 		http.Error(w, field+" is required", http.StatusBadRequest)
-		return nil, false
+		return nil, "", false
 	}
 	defer file.Close()
 	if header.Size > limit {
 		http.Error(w, field+" is too large", http.StatusRequestEntityTooLarge)
-		return nil, false
+		return nil, "", false
 	}
-	data, err := io.ReadAll(file)
+	data, err = io.ReadAll(file)
 	if err != nil {
 		s.auth.internalError(w, err)
-		return nil, false
+		return nil, "", false
 	}
-	switch http.DetectContentType(data) {
+	switch contentType = http.DetectContentType(data); contentType {
 	case "image/jpeg", "image/png", "image/webp":
-		return data, true
+		return data, contentType, true
 	}
 	http.Error(w, field+" must be JPEG, PNG or WebP", http.StatusUnsupportedMediaType)
-	return nil, false
+	return nil, "", false
 }
 
 func (s *startpage) deleteBackgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {
-	s.deleteOwned(w, r, "background image not found", func(id int64) (int64, error) {
+	s.deleteOwned(w, r, imageNotFound, func(id int64) (int64, error) {
 		return s.auth.queries.DeleteBackgroundImage(r.Context(), dbgen.DeleteBackgroundImageParams{ID: id, UserID: userID})
 	})
 }
 
 func (s *startpage) backgroundImage(w http.ResponseWriter, r *http.Request, userID int64) {
-	id, ok := pathID(w, r, http.StatusNotFound, "background image not found")
+	id, ok := pathID(w, r, http.StatusNotFound, imageNotFound)
 	if !ok {
 		return
 	}
@@ -100,7 +102,7 @@ func (s *startpage) backgroundImage(w http.ResponseWriter, r *http.Request, user
 }
 
 func (s *startpage) backgroundThumbnail(w http.ResponseWriter, r *http.Request, userID int64) {
-	id, ok := pathID(w, r, http.StatusNotFound, "background image not found")
+	id, ok := pathID(w, r, http.StatusNotFound, imageNotFound)
 	if !ok {
 		return
 	}
@@ -110,7 +112,7 @@ func (s *startpage) backgroundThumbnail(w http.ResponseWriter, r *http.Request, 
 
 func (s *startpage) serveImage(w http.ResponseWriter, contentType string, data []byte, err error) {
 	if errors.Is(err, pgx.ErrNoRows) {
-		http.Error(w, "background image not found", http.StatusNotFound)
+		http.Error(w, imageNotFound, http.StatusNotFound)
 		return
 	}
 	if err != nil {

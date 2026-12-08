@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestBackgroundBlurDefaultsToNoneAndAcceptsZeroToHundred(t *testing.T) {
+func TestBackgroundImageBlurDefaultsToNoneAndAcceptsZeroToHundred(t *testing.T) {
 	ts, _, provider := startApp(t)
 	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
 	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
@@ -30,7 +30,7 @@ func TestBackgroundBlurDefaultsToNoneAndAcceptsZeroToHundred(t *testing.T) {
 	}
 }
 
-func TestInvalidBackgroundBlurIsRejectedAndSavesNothing(t *testing.T) {
+func TestInvalidBackgroundImageBlurIsRejectedAndSavesNothing(t *testing.T) {
 	b, _ := signedIn(t)
 	b.patchSettings(map[string]any{"backgroundBlur": 25})
 
@@ -48,7 +48,7 @@ func TestInvalidBackgroundBlurIsRejectedAndSavesNothing(t *testing.T) {
 	}
 }
 
-func TestTurningTheBackgroundOffKeepsTheCurrentImage(t *testing.T) {
+func TestTurningTheBackgroundImageOffKeepsTheCurrentImage(t *testing.T) {
 	b, _ := signedIn(t)
 	if !b.startpage().Settings.BackgroundEnabled {
 		t.Fatal("new User backgroundEnabled = false, want true")
