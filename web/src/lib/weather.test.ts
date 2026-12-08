@@ -27,7 +27,7 @@ function fakes(body: unknown = openMeteo()) {
       requests.push(new URL(url));
       return Response.json(body);
     },
-    storage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => void stored.set(key, value) },
+    storage: () => ({ getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => void stored.set(key, value) }),
     now: () => clock,
   };
   let clock = Date.parse("2026-12-08T14:50Z");
@@ -142,7 +142,7 @@ describe("cached Weather", () => {
     const unavailable = () => {
       throw new Error("storage unavailable");
     };
-    deps.storage = { getItem: unavailable, setItem: unavailable };
+    deps.storage = unavailable;
 
     expect(await loadWeather(deps)).toMatchObject({ description: "Sunny" });
   });

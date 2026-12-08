@@ -14,6 +14,29 @@ type Props = {
   onClose: () => void;
 };
 
+type SwitchProps = {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+function SettingSwitch({ label, checked, disabled, onChange }: SwitchProps) {
+  return (
+    <label className="flex items-center justify-between gap-4 text-sm font-semibold has-disabled:opacity-40">
+      {label}
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4 accent-primary"
+      />
+    </label>
+  );
+}
+
 export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, onSave, onDiscard, onClose }: Props) {
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
   const valid = !draft || isValidSearchEngine(draft.searchEngine);
@@ -86,41 +109,24 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
           </label>
         )}
         {draft && (
-          <label className="flex items-center justify-between gap-4 text-sm font-semibold">
-            Show name in greeting
-            <input
-              type="checkbox"
-              role="switch"
+          <>
+            <SettingSwitch
+              label="Show name in greeting"
               checked={draft.showNameInGreeting}
-              onChange={(e) => onChange({ ...draft, showNameInGreeting: e.target.checked })}
-              className="size-4 accent-primary"
+              onChange={(showNameInGreeting) => onChange({ ...draft, showNameInGreeting })}
             />
-          </label>
-        )}
-        {draft && (
-          <label className="flex items-center justify-between gap-4 text-sm font-semibold">
-            Show weather
-            <input
-              type="checkbox"
-              role="switch"
+            <SettingSwitch
+              label="Show weather"
               checked={draft.showWeather}
-              onChange={(e) => onChange({ ...draft, showWeather: e.target.checked })}
-              className="size-4 accent-primary"
+              onChange={(showWeather) => onChange({ ...draft, showWeather })}
             />
-          </label>
-        )}
-        {draft && (
-          <label className="flex items-center justify-between gap-4 text-sm font-semibold has-disabled:opacity-40">
-            Detailed weather
-            <input
-              type="checkbox"
-              role="switch"
+            <SettingSwitch
+              label="Detailed weather"
               checked={draft.detailedWeather}
               disabled={!draft.showWeather}
-              onChange={(e) => onChange({ ...draft, detailedWeather: e.target.checked })}
-              className="size-4 accent-primary"
+              onChange={(detailedWeather) => onChange({ ...draft, detailedWeather })}
             />
-          </label>
+          </>
         )}
       </div>
       <div className="sticky bottom-0 space-y-2 bg-background p-4">

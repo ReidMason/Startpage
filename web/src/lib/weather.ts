@@ -1,4 +1,6 @@
-export type Weather = {
+import { withStorage } from "@/lib/storage";
+
+export type WeatherReading = {
   description: string;
   icon: string;
   temperature: number;
@@ -6,10 +8,12 @@ export type Weather = {
   rainChance: number;
 };
 
+type Coordinates = { latitude: number; longitude: number };
+
 export type WeatherDeps = {
-  getPosition: () => Promise<{ latitude: number; longitude: number }>;
+  getPosition: () => Promise<Coordinates>;
   fetch: (url: string) => Promise<Response>;
-  storage: Pick<Storage, "getItem" | "setItem">;
+  storage: () => Pick<Storage, "getItem" | "setItem">;
   now: () => number;
 };
 
@@ -58,14 +62,14 @@ const weatherCodes: Record<number, { day: Conditions; night: Conditions }> = {
   99: always("Thunderstorm With Hail", "cloud-hail"),
 };
 
-type Forecast = {
+type OpenMeteoResponse = {
   current: { time: number; temperature_2m: number; apparent_temperature: number; weather_code: number; is_day: number };
   hourly: { time: number[]; precipitation_probability: number[] };
 };
 
 const roundCoordinate = (degrees: number) => String(Math.round(degrees * 100) / 100);
 
-function forecastUrl({ latitude, longitude }: { latitude: number; longitude: number }) {
+function openMeteoUrl({ latitude, longitude }: Coordinates) {
   const params = new URLSearchParams({
     latitude: roundCoordinate(latitude),
     longitude: roundCoordinate(longitude),
@@ -77,7 +81,7 @@ function forecastUrl({ latitude, longitude }: { latitude: number; longitude: num
   return `https://api.open-meteo.com/v1/forecast?${params}`;
 }
 
-function toWeather({ current, hourly }: Forecast): Weather {
+function toReading({ current, hourly }: OpenMeteoResponse): WeatherReading {
   const { description, icon } = weatherCodes[current.weather_code][current.is_day ? "day" : "night"];
   // precipitation_probability covers the hour before its timestamp
   const thisHour = hourly.time.findIndex((end) => end > current.time);
@@ -103,30 +107,24 @@ function withPositionTimeout<T>(position: Promise<T>): Promise<T> {
 const cacheKey = "startpage:weather";
 const freshForMs = 60 * 60 * 1000;
 
-export function readFreshWeather({ storage, now }: Pick<WeatherDeps, "storage" | "now">): Weather | undefined {
-  try {
-    const { fetchedAt, weather } = JSON.parse(storage.getItem(cacheKey) ?? "") as { fetchedAt: number; weather: Weather };
+export function readFreshWeather({ storage, now }: Pick<WeatherDeps, "storage" | "now">): WeatherReading | undefined {
+  return withStorage(storage, undefined, (s) => {
+    const { fetchedAt, weather } = JSON.parse(s.getItem(cacheKey) ?? "") as { fetchedAt: number; weather: WeatherReading };
     return now() - fetchedAt < freshForMs ? weather : undefined;
-  } catch {
-    return undefined;
-  }
+  });
 }
 
-function cacheWeather({ storage, now }: WeatherDeps, weather: Weather) {
-  try {
-    storage.setItem(cacheKey, JSON.stringify({ fetchedAt: now(), weather }));
-  } catch {
-    // storage unavailable or full; the cache is only an optimisation
-  }
+function cacheWeather({ storage, now }: WeatherDeps, weather: WeatherReading) {
+  withStorage(storage, undefined, (s) => s.setItem(cacheKey, JSON.stringify({ fetchedAt: now(), weather })));
 }
 
-export async function loadWeather(deps: WeatherDeps): Promise<Weather | null> {
+export async function loadWeather(deps: WeatherDeps): Promise<WeatherReading | null> {
   const cached = readFreshWeather(deps);
   if (cached) return cached;
   try {
-    const response = await deps.fetch(forecastUrl(await withPositionTimeout(deps.getPosition())));
+    const response = await deps.fetch(openMeteoUrl(await withPositionTimeout(deps.getPosition())));
     if (!response.ok) return null;
-    const weather = toWeather((await response.json()) as Forecast);
+    const weather = toReading((await response.json()) as OpenMeteoResponse);
     cacheWeather(deps, weather);
     return weather;
   } catch {
