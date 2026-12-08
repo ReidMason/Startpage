@@ -46,6 +46,7 @@ type settingsResponse struct {
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
 	ShowWeather        bool   `json:"showWeather"`
+	DetailedWeather    bool   `json:"detailedWeather"`
 }
 
 type themeResponse struct {
@@ -112,11 +113,12 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		SearchPlaceholder  *string    `json:"searchPlaceholder"`
 		ThemeID            optionalID `json:"themeId"`
 		ShowWeather        *bool      `json:"showWeather"`
+		DetailedWeather    *bool      `json:"detailedWeather"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -163,6 +165,9 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	}
 	if in.ShowWeather != nil {
 		params.ShowWeather = pgtype.Bool{Bool: *in.ShowWeather, Valid: true}
+	}
+	if in.DetailedWeather != nil {
+		params.DetailedWeather = pgtype.Bool{Bool: *in.DetailedWeather, Valid: true}
 	}
 	if err := s.auth.queries.UpdateSettings(r.Context(), params); err != nil {
 		s.auth.internalError(w, err)
@@ -241,7 +246,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "settings": settingsResponse{
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
 		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
-		ShowWeather: settings.ShowWeather,
+		ShowWeather: settings.ShowWeather, DetailedWeather: settings.DetailedWeather,
 	}})
 }
 

@@ -19,9 +19,9 @@ const browser: WeatherDeps = {
   now: Date.now,
 };
 
-const box = "h-16 w-72";
+const box = "h-20 w-72";
 
-export function Weather() {
+export function Weather({ detailed }: { detailed: boolean }) {
   const { data: weather } = useQuery({
     queryKey: ["weather"],
     queryFn: () => loadWeather(browser),
@@ -40,6 +40,11 @@ export function Weather() {
       <div className="min-w-0">
         <div className="text-3xl font-bold">{Math.round(weather.temperature)}°C</div>
         <div className="truncate text-sm text-muted-foreground">{weather.description}</div>
+        {detailed && (
+          <div className="truncate text-sm text-muted-foreground">
+            Feels like {Math.round(weather.feelsLike)}°C · Rain {weather.rainChance}%
+          </div>
+        )}
       </div>
     </div>
   );

@@ -314,7 +314,7 @@ components:
           type: boolean
     Settings:
       type: object
-      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather]
+      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather, detailedWeather]
       properties:
         searchEngine:
           type: string
@@ -332,6 +332,9 @@ components:
         showWeather:
           type: boolean
           description: Show Weather beside the greeting; defaults to false
+        detailedWeather:
+          type: boolean
+          description: Add rain chance and feels-like temperature to Weather; defaults to false
     SettingsUpdate:
       type: object
       minProperties: 1
@@ -351,6 +354,8 @@ components:
           nullable: true
           description: Must be an existing Theme; null returns to System
         showWeather:
+          type: boolean
+        detailedWeather:
           type: boolean
     Theme:
       type: object

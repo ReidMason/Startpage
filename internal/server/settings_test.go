@@ -150,3 +150,28 @@ func TestShowWeatherIsOffByDefaultAndUpdatesOnItsOwn(t *testing.T) {
 		t.Errorf("after turning off: %+v", s)
 	}
 }
+
+func TestDetailedWeatherIsOffByDefaultAndUpdatesOnItsOwn(t *testing.T) {
+	b, _ := signedIn(t)
+	if s := b.startpage().Settings; s.DetailedWeather {
+		t.Errorf("new user: %+v, want detailed weather off", s)
+	}
+
+	if status := b.patchSettings(map[string]any{"detailedWeather": true}); status != http.StatusNoContent {
+		t.Fatalf("status %d, want 204", status)
+	}
+	if s := b.startpage().Settings; !s.DetailedWeather || s.ShowWeather {
+		t.Errorf("after turning on: %+v", s)
+	}
+
+	b.patchSettings(map[string]any{"showWeather": true})
+	b.patchSettings(map[string]any{"showWeather": false})
+	if s := b.startpage().Settings; !s.DetailedWeather {
+		t.Errorf("toggling weather reset detailed weather: %+v", s)
+	}
+
+	b.patchSettings(map[string]any{"detailedWeather": false})
+	if s := b.startpage().Settings; s.DetailedWeather {
+		t.Errorf("after turning off: %+v", s)
+	}
+}

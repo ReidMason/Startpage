@@ -34,6 +34,7 @@ type settingsJSON struct {
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
 	ShowWeather        bool   `json:"showWeather"`
+	DetailedWeather    bool   `json:"detailedWeather"`
 }
 
 type startpageJSON struct {

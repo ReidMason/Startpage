@@ -75,6 +75,10 @@ export type Settings = {
      * Show Weather beside the greeting; defaults to false
      */
     showWeather: boolean;
+    /**
+     * Add rain chance and feels-like temperature to Weather; defaults to false
+     */
+    detailedWeather: boolean;
 };
 
 export type SettingsUpdate = {
@@ -92,6 +96,7 @@ export type SettingsUpdate = {
      */
     themeId?: number | null;
     showWeather?: boolean;
+    detailedWeather?: boolean;
 };
 
 export type Theme = {

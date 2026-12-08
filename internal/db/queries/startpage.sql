@@ -75,19 +75,21 @@ SELECT COALESCE(s.search_engine, @default_search_engine::text)::text AS search_e
        COALESCE(s.show_name_in_greeting, false)::boolean AS show_name_in_greeting,
        COALESCE(s.search_placeholder, @default_search_placeholder::text)::text AS search_placeholder,
        COALESCE(s.show_weather, false)::boolean AS show_weather,
+       COALESCE(s.detailed_weather, false)::boolean AS detailed_weather,
        t.id AS theme_id
 FROM (SELECT) one_row
 LEFT JOIN settings s ON s.user_id = @user_id
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL;
 
 -- name: UpdateSettings :exec
-INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, show_weather)
-VALUES (@user_id, COALESCE(sqlc.narg('search_engine')::text, @default_search_engine::text), COALESCE(sqlc.narg('show_name_in_greeting')::boolean, false), COALESCE(sqlc.narg('search_placeholder')::text, @default_search_placeholder::text), sqlc.narg('theme_id')::bigint, COALESCE(sqlc.narg('show_weather')::boolean, false))
+INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, show_weather, detailed_weather)
+VALUES (@user_id, COALESCE(sqlc.narg('search_engine')::text, @default_search_engine::text), COALESCE(sqlc.narg('show_name_in_greeting')::boolean, false), COALESCE(sqlc.narg('search_placeholder')::text, @default_search_placeholder::text), sqlc.narg('theme_id')::bigint, COALESCE(sqlc.narg('show_weather')::boolean, false), COALESCE(sqlc.narg('detailed_weather')::boolean, false))
 ON CONFLICT (user_id) DO UPDATE SET
     search_engine = COALESCE(sqlc.narg('search_engine')::text, settings.search_engine),
     show_name_in_greeting = COALESCE(sqlc.narg('show_name_in_greeting')::boolean, settings.show_name_in_greeting),
     search_placeholder = COALESCE(sqlc.narg('search_placeholder')::text, settings.search_placeholder),
     show_weather = COALESCE(sqlc.narg('show_weather')::boolean, settings.show_weather),
+    detailed_weather = COALESCE(sqlc.narg('detailed_weather')::boolean, settings.detailed_weather),
     theme_id = CASE WHEN @set_theme_id::boolean THEN sqlc.narg('theme_id')::bigint ELSE settings.theme_id END;
 
 -- name: ThemeIsLive :one

@@ -29,6 +29,7 @@ export function changedSettings(saved: Settings, draft: Settings): SettingsUpdat
   if (draft.showNameInGreeting !== saved.showNameInGreeting) changes.showNameInGreeting = draft.showNameInGreeting;
   if (draft.themeId !== saved.themeId) changes.themeId = draft.themeId;
   if (draft.showWeather !== saved.showWeather) changes.showWeather = draft.showWeather;
+  if (draft.detailedWeather !== saved.detailedWeather) changes.detailedWeather = draft.detailedWeather;
   return changes;
 }
 

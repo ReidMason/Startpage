@@ -38,6 +38,7 @@ type Props = {
   searchPlaceholder: string;
   showName: boolean;
   showWeather: boolean;
+  detailedWeather: boolean;
   query: string;
   onQueryChange: (query: string) => void;
   onEscape: () => void;
@@ -46,7 +47,7 @@ type Props = {
   onFocusChange: (focused: boolean) => void;
 };
 
-export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, showWeather, query, onQueryChange, onEscape, bestMatch, inputRef, onFocusChange }: Props) {
+export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, showWeather, detailedWeather, query, onQueryChange, onEscape, bestMatch, inputRef, onFocusChange }: Props) {
   const { data: name } = useQuery({
     queryKey: meQueryKey,
     queryFn: fetchDisplayName,
@@ -108,7 +109,7 @@ export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, s
           <div className="mb-3 text-xl font-semibold">{formatDate(now)}</div>
           <div className="text-4xl font-bold md:text-5xl">{showName && name ? `${greetingFor(now)}, ${name}` : greetingFor(now)}</div>
         </div>
-        {showWeather && <Weather />}
+        {showWeather && <Weather detailed={detailedWeather} />}
       </div>
     </div>
   );

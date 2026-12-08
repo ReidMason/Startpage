@@ -229,6 +229,7 @@ export function App() {
             searchPlaceholder={pageSettings?.searchPlaceholder || defaultSearchPlaceholder}
             showName={pageSettings?.showNameInGreeting ?? false}
             showWeather={saved?.showWeather ?? false}
+            detailedWeather={pageSettings?.detailedWeather ?? false}
             query={query}
             onQueryChange={setQuery}
             onEscape={clearQueryAndFocus}
