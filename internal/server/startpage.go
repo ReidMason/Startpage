@@ -45,6 +45,7 @@ type settingsResponse struct {
 	ShowNameInGreeting bool   `json:"showNameInGreeting"`
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
+	BackgroundImageID  *int64 `json:"backgroundImageId"`
 }
 
 type themeResponse struct {
@@ -89,6 +90,9 @@ func (s *startpage) register(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/groups/{id}", s.authed(s.updateGroup))
 	mux.HandleFunc("PATCH /api/settings", s.authed(s.updateSettings))
 	mux.HandleFunc("GET /api/themes", s.authed(s.listThemes))
+	mux.HandleFunc("POST /api/background-images", s.authed(s.uploadBackgroundImage))
+	mux.HandleFunc("GET /api/background-images/{id}", s.authed(s.backgroundImage))
+	mux.HandleFunc("GET /api/background-images/{id}/thumbnail", s.authed(s.backgroundThumbnail))
 }
 
 func (s *startpage) listThemes(w http.ResponseWriter, r *http.Request, _ int64) {
@@ -110,11 +114,12 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		ShowNameInGreeting *bool      `json:"showNameInGreeting"`
 		SearchPlaceholder  *string    `json:"searchPlaceholder"`
 		ThemeID            optionalID `json:"themeId"`
+		BackgroundImageID  optionalID `json:"backgroundImageId"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && !in.BackgroundImageID.Set {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -154,6 +159,21 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 				return
 			}
 			params.ThemeID = pgtype.Int8{Int64: *in.ThemeID.Value, Valid: true}
+		}
+	}
+	if in.BackgroundImageID.Set {
+		params.SetBackgroundImageID = true
+		if id := in.BackgroundImageID.Value; id != nil {
+			owned, err := s.auth.queries.OwnsBackgroundImage(r.Context(), dbgen.OwnsBackgroundImageParams{ID: *id, UserID: userID})
+			if err != nil {
+				s.auth.internalError(w, err)
+				return
+			}
+			if !owned {
+				http.Error(w, "backgroundImageId must be one of your images", http.StatusBadRequest)
+				return
+			}
+			params.BackgroundImageID = pgtype.Int8{Int64: *id, Valid: true}
 		}
 	}
 	if in.ShowNameInGreeting != nil {
@@ -236,6 +256,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "settings": settingsResponse{
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
 		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
+		BackgroundImageID: nullableID(settings.BackgroundImageID),
 	}})
 }
 

@@ -19,6 +19,16 @@ type App struct {
 	DeletedAt pgtype.Timestamptz
 }
 
+type BackgroundImage struct {
+	ID          int64
+	UserID      int64
+	ContentType string
+	Image       []byte
+	Thumbnail   []byte
+	CreatedAt   pgtype.Timestamptz
+	LastUsedAt  pgtype.Timestamptz
+}
+
 type Group struct {
 	ID        int64
 	UserID    int64
@@ -43,6 +53,7 @@ type Setting struct {
 	ShowNameInGreeting bool
 	SearchPlaceholder  string
 	ThemeID            pgtype.Int8
+	BackgroundImageID  pgtype.Int8
 }
 
 type Theme struct {

@@ -33,6 +33,7 @@ type settingsJSON struct {
 	ShowNameInGreeting bool   `json:"showNameInGreeting"`
 	SearchPlaceholder  string `json:"searchPlaceholder"`
 	ThemeID            *int64 `json:"themeId"`
+	BackgroundImageID  *int64 `json:"backgroundImageId"`
 }
 
 type startpageJSON struct {

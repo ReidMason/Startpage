@@ -132,7 +132,8 @@ const getSettings = `-- name: GetSettings :one
 SELECT COALESCE(s.search_engine, $1::text)::text AS search_engine,
        COALESCE(s.show_name_in_greeting, false)::boolean AS show_name_in_greeting,
        COALESCE(s.search_placeholder, $2::text)::text AS search_placeholder,
-       t.id AS theme_id
+       t.id AS theme_id,
+       s.background_image_id
 FROM (SELECT) one_row
 LEFT JOIN settings s ON s.user_id = $3
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL
@@ -149,6 +150,7 @@ type GetSettingsRow struct {
 	ShowNameInGreeting bool
 	SearchPlaceholder  string
 	ThemeID            pgtype.Int8
+	BackgroundImageID  pgtype.Int8
 }
 
 func (q *Queries) GetSettings(ctx context.Context, arg GetSettingsParams) (GetSettingsRow, error) {
@@ -159,6 +161,7 @@ func (q *Queries) GetSettings(ctx context.Context, arg GetSettingsParams) (GetSe
 		&i.ShowNameInGreeting,
 		&i.SearchPlaceholder,
 		&i.ThemeID,
+		&i.BackgroundImageID,
 	)
 	return i, err
 }
@@ -460,13 +463,14 @@ func (q *Queries) UpdateGroup(ctx context.Context, arg UpdateGroupParams) (int64
 }
 
 const updateSettings = `-- name: UpdateSettings :exec
-INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id)
-VALUES ($1, COALESCE($2::text, $3::text), COALESCE($4::boolean, false), COALESCE($5::text, $6::text), $7::bigint)
+INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, background_image_id)
+VALUES ($1, COALESCE($2::text, $3::text), COALESCE($4::boolean, false), COALESCE($5::text, $6::text), $7::bigint, $8::bigint)
 ON CONFLICT (user_id) DO UPDATE SET
     search_engine = COALESCE($2::text, settings.search_engine),
     show_name_in_greeting = COALESCE($4::boolean, settings.show_name_in_greeting),
     search_placeholder = COALESCE($5::text, settings.search_placeholder),
-    theme_id = CASE WHEN $8::boolean THEN $7::bigint ELSE settings.theme_id END
+    theme_id = CASE WHEN $9::boolean THEN $7::bigint ELSE settings.theme_id END,
+    background_image_id = CASE WHEN $10::boolean THEN $8::bigint ELSE settings.background_image_id END
 `
 
 type UpdateSettingsParams struct {
@@ -477,7 +481,9 @@ type UpdateSettingsParams struct {
 	SearchPlaceholder        pgtype.Text
 	DefaultSearchPlaceholder string
 	ThemeID                  pgtype.Int8
+	BackgroundImageID        pgtype.Int8
 	SetThemeID               bool
+	SetBackgroundImageID     bool
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) error {
@@ -489,7 +495,9 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.SearchPlaceholder,
 		arg.DefaultSearchPlaceholder,
 		arg.ThemeID,
+		arg.BackgroundImageID,
 		arg.SetThemeID,
+		arg.SetBackgroundImageID,
 	)
 	return err
 }

@@ -4,6 +4,15 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type NewBackgroundImage = {
+    image: Blob | File;
+    thumbnail: Blob | File;
+};
+
+export type BackgroundImage = {
+    id: number;
+};
+
 export type App = {
     id: number;
     name: string;
@@ -71,6 +80,10 @@ export type Settings = {
      * The chosen Theme; null means System. Also null while the chosen Theme is removed.
      */
     themeId: number | null;
+    /**
+     * The current Background image; null means none
+     */
+    backgroundImageId: number | null;
 };
 
 export type SettingsUpdate = {
@@ -87,6 +100,10 @@ export type SettingsUpdate = {
      * Must be an existing Theme; null returns to System
      */
     themeId?: number | null;
+    /**
+     * Must be one of the User's own Background images; null shows none
+     */
+    backgroundImageId?: number | null;
 };
 
 export type Theme = {
@@ -468,7 +485,7 @@ export type UpdateSettingsData = {
 
 export type UpdateSettingsErrors = {
     /**
-     * Invalid body, Search engine address that is not an http or https URL, or unknown or removed themeId
+     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, or a backgroundImageId that is not the User's
      */
     400: unknown;
     /**
@@ -508,3 +525,96 @@ export type ListThemesResponses = {
 };
 
 export type ListThemesResponse = ListThemesResponses[keyof ListThemesResponses];
+
+export type UploadBackgroundImageData = {
+    body: NewBackgroundImage;
+    path?: never;
+    query?: never;
+    url: '/api/background-images';
+};
+
+export type UploadBackgroundImageErrors = {
+    /**
+     * Invalid multipart body, or a part is missing
+     */
+    400: unknown;
+    /**
+     * Missing, expired or revoked Session
+     */
+    401: unknown;
+    /**
+     * The image is over 5 MB or the thumbnail over 256 KB
+     */
+    413: unknown;
+    /**
+     * A part's content is not JPEG, PNG or WebP
+     */
+    415: unknown;
+};
+
+export type UploadBackgroundImageResponses = {
+    /**
+     * The stored Background image
+     */
+    201: BackgroundImage;
+};
+
+export type UploadBackgroundImageResponse = UploadBackgroundImageResponses[keyof UploadBackgroundImageResponses];
+
+export type GetBackgroundImageData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/background-images/{id}';
+};
+
+export type GetBackgroundImageErrors = {
+    /**
+     * Missing, expired or revoked Session
+     */
+    401: unknown;
+    /**
+     * The image does not exist or belongs to another User
+     */
+    404: unknown;
+};
+
+export type GetBackgroundImageResponses = {
+    /**
+     * The image
+     */
+    200: Blob | File;
+};
+
+export type GetBackgroundImageResponse = GetBackgroundImageResponses[keyof GetBackgroundImageResponses];
+
+export type GetBackgroundThumbnailData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/background-images/{id}/thumbnail';
+};
+
+export type GetBackgroundThumbnailErrors = {
+    /**
+     * Missing, expired or revoked Session
+     */
+    401: unknown;
+    /**
+     * The image does not exist or belongs to another User
+     */
+    404: unknown;
+};
+
+export type GetBackgroundThumbnailResponses = {
+    /**
+     * The thumbnail
+     */
+    200: Blob | File;
+};
+
+export type GetBackgroundThumbnailResponse = GetBackgroundThumbnailResponses[keyof GetBackgroundThumbnailResponses];
