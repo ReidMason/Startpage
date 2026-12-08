@@ -1,4 +1,5 @@
 import type { Settings, Theme } from "@/api";
+import { BackgroundImageSettings, type ImageControls } from "@/components/BackgroundImageSettings";
 import { themeLabel } from "@/lib/theme";
 import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
@@ -8,6 +9,7 @@ type Props = {
   dirty: boolean;
   saving: boolean;
   error: boolean;
+  imageControls: ImageControls;
   onChange: (draft: Settings) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -37,9 +39,10 @@ function SettingSwitch({ label, checked, disabled, onChange }: SwitchProps) {
   );
 }
 
-export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, onSave, onDiscard, onClose }: Props) {
+export function SettingsDrawer({ draft, themes, dirty, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
   const valid = !draft || isValidSearchEngine(draft.searchEngine);
+  const changingImages = imageControls.uploading || imageControls.deleting;
 
   return (
     <aside
@@ -108,6 +111,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
             </select>
           </label>
         )}
+        {draft && <BackgroundImageSettings {...imageControls} draft={draft} saving={saving} onChange={onChange} />}
         {draft && (
           <>
             <SettingSwitch
@@ -135,7 +139,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
           <button
             type="button"
             onClick={onSave}
-            disabled={!dirty || !valid || saving}
+            disabled={!dirty || !valid || saving || changingImages}
             className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             Save
@@ -143,7 +147,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
           <button
             type="button"
             onClick={secondary.onClick}
-            disabled={saving}
+            disabled={saving || changingImages}
             className="flex-1 rounded-full bg-secondary px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             {secondary.label}

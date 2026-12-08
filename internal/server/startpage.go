@@ -47,6 +47,9 @@ type settingsResponse struct {
 	ThemeID            *int64 `json:"themeId"`
 	ShowWeather        bool   `json:"showWeather"`
 	DetailedWeather    bool   `json:"detailedWeather"`
+	BackgroundImageID  *int64 `json:"backgroundImageId"`
+	BackgroundEnabled  bool   `json:"backgroundEnabled"`
+	BackgroundBlur     int32  `json:"backgroundBlur"`
 }
 
 type themeResponse struct {
@@ -91,6 +94,10 @@ func (s *startpage) register(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/groups/{id}", s.authed(s.updateGroup))
 	mux.HandleFunc("PATCH /api/settings", s.authed(s.updateSettings))
 	mux.HandleFunc("GET /api/themes", s.authed(s.listThemes))
+	mux.HandleFunc("POST /api/background-images", s.authed(s.uploadBackgroundImage))
+	mux.HandleFunc("GET /api/background-images/{id}", s.authed(s.backgroundImage))
+	mux.HandleFunc("DELETE /api/background-images/{id}", s.authed(s.deleteBackgroundImage))
+	mux.HandleFunc("GET /api/background-images/{id}/thumbnail", s.authed(s.backgroundThumbnail))
 }
 
 func (s *startpage) listThemes(w http.ResponseWriter, r *http.Request, _ int64) {
@@ -114,11 +121,14 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		ThemeID            optionalID `json:"themeId"`
 		ShowWeather        *bool      `json:"showWeather"`
 		DetailedWeather    *bool      `json:"detailedWeather"`
+		BackgroundImageID  optionalID `json:"backgroundImageId"`
+		BackgroundEnabled  *bool      `json:"backgroundEnabled"`
+		BackgroundBlur     *int32     `json:"backgroundBlur"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -160,6 +170,22 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 			params.ThemeID = pgtype.Int8{Int64: *in.ThemeID.Value, Valid: true}
 		}
 	}
+	if in.BackgroundImageID.Set {
+		params.SetBackgroundImageID = true
+		if id := in.BackgroundImageID.Value; id != nil {
+			params.BackgroundImageID = pgtype.Int8{Int64: *id, Valid: true}
+		}
+	}
+	if in.BackgroundEnabled != nil {
+		params.BackgroundEnabled = pgtype.Bool{Bool: *in.BackgroundEnabled, Valid: true}
+	}
+	if in.BackgroundBlur != nil {
+		if *in.BackgroundBlur < 0 || *in.BackgroundBlur > maxBackgroundBlur {
+			http.Error(w, fmt.Sprintf("backgroundBlur must be between 0 and %d", maxBackgroundBlur), http.StatusBadRequest)
+			return
+		}
+		params.BackgroundBlur = pgtype.Int4{Int32: *in.BackgroundBlur, Valid: true}
+	}
 	if in.ShowNameInGreeting != nil {
 		params.ShowNameInGreeting = pgtype.Bool{Bool: *in.ShowNameInGreeting, Valid: true}
 	}
@@ -169,17 +195,44 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	if in.DetailedWeather != nil {
 		params.DetailedWeather = pgtype.Bool{Bool: *in.DetailedWeather, Valid: true}
 	}
-	if err := s.auth.queries.UpdateSettings(r.Context(), params); err != nil {
+	err := s.saveSettings(r.Context(), params)
+	if errors.Is(err, errImageNotOwned) {
+		http.Error(w, "backgroundImageId must be one of your images", http.StatusBadRequest)
+		return
+	}
+	if err != nil {
 		s.auth.internalError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
+var errImageNotOwned = errors.New("background image not owned")
+
+// saveSettings takes the user row lock so an upload cannot evict the image being made current.
+func (s *startpage) saveSettings(ctx context.Context, params dbgen.UpdateSettingsParams) error {
+	return s.inTx(ctx, func(q *dbgen.Queries) error {
+		if id := params.BackgroundImageID; id.Valid {
+			if err := q.LockUser(ctx, params.UserID); err != nil {
+				return err
+			}
+			used, err := q.UseBackgroundImage(ctx, dbgen.UseBackgroundImageParams{ID: id.Int64, UserID: params.UserID})
+			if err != nil {
+				return err
+			}
+			if used == 0 {
+				return errImageNotOwned
+			}
+		}
+		return q.UpdateSettings(ctx, params)
+	})
+}
+
 const (
 	defaultSearchEngine        = "https://www.google.com/search?q="
 	defaultSearchPlaceholder   = "Search..."
 	maxSearchPlaceholderLength = 40
+	maxBackgroundBlur          = 100
 )
 
 func nullableID(id pgtype.Int8) *int64 {
@@ -243,10 +296,21 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 		s.auth.internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "settings": settingsResponse{
+	imageIDs, err := q.ListBackgroundImageIDs(r.Context(), userID)
+	if err != nil {
+		s.auth.internalError(w, err)
+		return
+	}
+	images := make([]backgroundImageResponse, len(imageIDs))
+	for i, id := range imageIDs {
+		images[i] = backgroundImageResponse{ID: id}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "backgroundImages": images, "settings": settingsResponse{
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
 		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
 		ShowWeather: settings.ShowWeather, DetailedWeather: settings.DetailedWeather,
+		BackgroundImageID: nullableID(settings.BackgroundImageID),
+		BackgroundEnabled: settings.BackgroundEnabled, BackgroundBlur: settings.BackgroundBlur,
 	}})
 }
 
@@ -340,17 +404,23 @@ func (s *startpage) updateApp(w http.ResponseWriter, r *http.Request, userID int
 }
 
 func (s *startpage) deleteApp(w http.ResponseWriter, r *http.Request, userID int64) {
-	id, ok := pathID(w, r, http.StatusNotFound, "app not found")
+	s.deleteOwned(w, r, "app not found", func(id int64) (int64, error) {
+		return s.auth.queries.DeleteApp(r.Context(), dbgen.DeleteAppParams{ID: id, UserID: userID})
+	})
+}
+
+func (s *startpage) deleteOwned(w http.ResponseWriter, r *http.Request, notFound string, del func(id int64) (int64, error)) {
+	id, ok := pathID(w, r, http.StatusNotFound, notFound)
 	if !ok {
 		return
 	}
-	n, err := s.auth.queries.DeleteApp(r.Context(), dbgen.DeleteAppParams{ID: id, UserID: userID})
+	n, err := del(id)
 	if err != nil {
 		s.auth.internalError(w, err)
 		return
 	}
 	if n == 0 {
-		http.Error(w, "app not found", http.StatusNotFound)
+		http.Error(w, notFound, http.StatusNotFound)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

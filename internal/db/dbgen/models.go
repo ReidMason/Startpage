@@ -19,6 +19,16 @@ type App struct {
 	DeletedAt pgtype.Timestamptz
 }
 
+type BackgroundImage struct {
+	ID          int64
+	UserID      int64
+	ContentType string
+	Image       []byte
+	Thumbnail   []byte
+	CreatedAt   pgtype.Timestamptz
+	LastUsedAt  pgtype.Timestamptz
+}
+
 type Group struct {
 	ID        int64
 	UserID    int64
@@ -45,6 +55,9 @@ type Setting struct {
 	ThemeID            pgtype.Int8
 	ShowWeather        bool
 	DetailedWeather    bool
+	BackgroundImageID  pgtype.Int8
+	BackgroundEnabled  bool
+	BackgroundBlur     int32
 }
 
 type Theme struct {

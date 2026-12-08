@@ -5,6 +5,7 @@ import {
   createApp,
   createGroup,
   deleteApp,
+  deleteBackgroundImage,
   listThemes,
   restoreApp,
   updateApp,
@@ -15,16 +16,18 @@ import {
   type Startpage,
 } from "@/api";
 import { AppModal, type AppDraft } from "@/components/AppModal";
+import { BackgroundImage } from "@/components/BackgroundImage";
 import { CollapsibleGroup } from "@/components/CollapsibleGroup";
 import { Grid } from "@/components/Grid";
 import { ReorderContext } from "@/components/ReorderContext";
 import { SettingsDrawer } from "@/components/SettingsDrawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Welcome } from "@/components/Welcome";
+import { uploadImage } from "@/lib/backgroundImage";
 import { filterApps, isFilterQuery } from "@/lib/filter";
 import { signOut } from "@/lib/session";
 import { applyTheme, cacheTheme, resolveTheme, usePrefersDark } from "@/lib/theme";
-import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty } from "@/lib/settings";
+import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty, withoutImage, withSelectedImage } from "@/lib/settings";
 import {
   fetchStartpage,
   optimisticStartpage,
@@ -32,6 +35,7 @@ import {
   rollbackStartpage,
   setStartpage,
   startpageQueryKey,
+  updateStartpage,
 } from "@/lib/startpage";
 
 type Editing = { kind: "new"; groupId: number } | { kind: "existing"; app: AppModel };
@@ -167,12 +171,17 @@ export function App() {
     cacheTheme(localStorage, resolveTheme(themes, savedThemeId, prefersDark));
   }, [themes, startpage, shownThemeId, savedThemeId, prefersDark]);
   const dirty = !!saved && !!draft && isDirty(saved, draft);
-  const discardDraft = () => {
+  const resetSettingsMutations = () => {
     saveSettings.reset();
+    upload.reset();
+    deleteImage.reset();
+  };
+  const discardDraft = () => {
+    resetSettingsMutations();
     setSettingsDraft(null);
   };
   const exitEditMode = () => {
-    saveSettings.reset();
+    resetSettingsMutations();
     setEditMode(false);
     setEditing(null);
   };
@@ -194,7 +203,36 @@ export function App() {
       refresh();
     },
   });
+  const upload = useMutation({
+    mutationFn: uploadImage,
+    onSuccess: (backgroundImageId) => {
+      saveSettings.reset();
+      setSettingsDraft((current) => {
+        const base = current ?? queryClient.getQueryData<Startpage>(startpageQueryKey)?.settings;
+        return base ? withSelectedImage(base, backgroundImageId) : current;
+      });
+      refresh();
+    },
+  });
+  const deleteImage = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await deleteBackgroundImage({ path: { id } });
+      if (res.error && res.response?.status !== 404) throw new Error(`deleting image failed: ${res.response?.status}`);
+    },
+    onSuccess: async (_data, id) => {
+      saveSettings.reset();
+      await queryClient.cancelQueries({ queryKey: startpageQueryKey });
+      updateStartpage(queryClient, (page) => ({
+        ...page,
+        backgroundImages: page.backgroundImages?.filter((image) => image.id !== id),
+        settings: withoutImage(page.settings, id),
+      }));
+      setSettingsDraft((current) => current && withoutImage(current, id));
+      refresh();
+    },
+  });
   const pageSettings = editMode ? draft : saved;
+  const backgroundImageId = pageSettings?.backgroundEnabled ? pageSettings.backgroundImageId : null;
   const filterResults = startpage && filtering ? filterApps(startpage.groups.flatMap((g) => g.apps), query) : [];
   const clearQueryAndFocus = () => {
     setQuery("");
@@ -202,7 +240,10 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-secondary font-sans text-foreground">
+    <div className="isolate flex min-h-screen bg-secondary font-sans text-foreground">
+      {backgroundImageId != null && (
+        <BackgroundImage key={backgroundImageId} id={backgroundImageId} blur={pageSettings?.backgroundBlur ?? 0} />
+      )}
       {editMode && (
         <SettingsDrawer
           draft={draft}
@@ -210,6 +251,15 @@ export function App() {
           dirty={dirty}
           saving={saveSettings.isPending}
           error={saveSettings.isError}
+          imageControls={{
+            images: startpage?.backgroundImages ?? [],
+            uploading: upload.isPending,
+            uploadError: upload.error?.message,
+            onUpload: upload.mutate,
+            deleting: deleteImage.isPending,
+            deleteError: deleteImage.isError,
+            onDelete: deleteImage.mutate,
+          }}
           onChange={(next) => {
             saveSettings.reset();
             setSettingsDraft(next);

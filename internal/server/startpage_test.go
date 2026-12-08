@@ -35,11 +35,17 @@ type settingsJSON struct {
 	ThemeID            *int64 `json:"themeId"`
 	ShowWeather        bool   `json:"showWeather"`
 	DetailedWeather    bool   `json:"detailedWeather"`
+	BackgroundImageID  *int64 `json:"backgroundImageId"`
+	BackgroundBlur     int    `json:"backgroundBlur"`
+	BackgroundEnabled  bool   `json:"backgroundEnabled"`
 }
 
 type startpageJSON struct {
-	Groups   []groupJSON  `json:"groups"`
-	Settings settingsJSON `json:"settings"`
+	Groups           []groupJSON  `json:"groups"`
+	Settings         settingsJSON `json:"settings"`
+	BackgroundImages []struct {
+		ID int64 `json:"id"`
+	} `json:"backgroundImages"`
 }
 
 func (b *browser) do(method, path string, body any) (*http.Response, []byte) {

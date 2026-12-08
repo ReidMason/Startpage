@@ -212,7 +212,7 @@ paths:
         "204":
           description: Updated
         "400":
-          description: Invalid body, Search engine address that is not an http or https URL, or unknown or removed themeId
+          description: Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, a backgroundImageId that is not the User's, or a backgroundBlur outside 0 to 100
         "401":
           description: Missing, expired or revoked Session
   /api/themes:
@@ -230,8 +230,113 @@ paths:
                   $ref: "#/components/schemas/Theme"
         "401":
           description: Missing, expired or revoked Session
+  /api/background-images:
+    post:
+      operationId: uploadBackgroundImage
+      summary: Store a Background image and its thumbnail; it becomes current only through updateSettings
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/NewBackgroundImage"
+      responses:
+        "201":
+          description: The stored Background image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackgroundImage"
+        "400":
+          description: Invalid multipart body, or a part is missing
+        "401":
+          description: Missing, expired or revoked Session
+        "413":
+          description: The image is over 5 MB or the thumbnail over 256 KB
+        "415":
+          description: A part's content is not JPEG, PNG or WebP
+  /api/background-images/{id}:
+    get:
+      operationId: getBackgroundImage
+      summary: The full Background image, cacheable privately and forever
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: The image
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Missing, expired or revoked Session
+        "404":
+          description: The image does not exist or belongs to another User
+    delete:
+      operationId: deleteBackgroundImage
+      summary: Permanently delete a Background image; deleting the current one leaves none
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Missing, expired or revoked Session
+        "404":
+          description: The image does not exist or belongs to another User
+  /api/background-images/{id}/thumbnail:
+    get:
+      operationId: getBackgroundThumbnail
+      summary: A Background image's thumbnail, cacheable privately and forever
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: The thumbnail
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Missing, expired or revoked Session
+        "404":
+          description: The image does not exist or belongs to another User
 components:
   schemas:
+    NewBackgroundImage:
+      type: object
+      required: [image, thumbnail]
+      properties:
+        image:
+          type: string
+          format: binary
+        thumbnail:
+          type: string
+          format: binary
+    BackgroundImage:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
     App:
       type: object
       required: [id, name, url, iconName, iconSvg]
@@ -314,7 +419,7 @@ components:
           type: boolean
     Settings:
       type: object
-      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather, detailedWeather]
+      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather, detailedWeather, backgroundImageId, backgroundEnabled, backgroundBlur]
       properties:
         searchEngine:
           type: string
@@ -335,6 +440,18 @@ components:
         detailedWeather:
           type: boolean
           description: Add rain chance and feels-like temperature to Weather; defaults to false
+        backgroundImageId:
+          type: integer
+          format: int64
+          nullable: true
+          description: The current Background image; null means none
+        backgroundEnabled:
+          type: boolean
+          description: Whether the current Background image is shown
+        backgroundBlur:
+          type: integer
+          minimum: 0
+          maximum: 100
     SettingsUpdate:
       type: object
       minProperties: 1
@@ -357,6 +474,18 @@ components:
           type: boolean
         detailedWeather:
           type: boolean
+        backgroundImageId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Must be one of the User's own Background images; null shows none
+        backgroundEnabled:
+          type: boolean
+          description: Turning it off keeps the current Background image
+        backgroundBlur:
+          type: integer
+          minimum: 0
+          maximum: 100
     Theme:
       type: object
       required: [id, name, background, foreground, card, cardForeground, primary, primaryForeground, secondary, secondaryForeground, muted, mutedForeground, accent, accentForeground, destructive, border, input, ring]
@@ -417,8 +546,13 @@ components:
           description: CSS colour
     Startpage:
       type: object
-      required: [groups, settings]
+      required: [groups, settings, backgroundImages]
       properties:
+        backgroundImages:
+          type: array
+          description: The User's kept Background images, newest first
+          items:
+            $ref: "#/components/schemas/BackgroundImage"
         groups:
           type: array
           items:

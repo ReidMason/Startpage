@@ -9,7 +9,7 @@ A person who signs in through Authentik and owns exactly one Startpage.
 _Avoid_: Account, member, profile
 
 **Startpage**:
-A User's personal page: their Apps, search (Search engine and Search placeholder), greeting, weather and Theme. Fully independent from every other User's.
+A User's personal page: their Apps, search (Search engine and Search placeholder), greeting, weather, Theme and Background image. Fully independent from every other User's.
 _Avoid_: Dashboard, homepage, config
 
 **App**:
@@ -27,6 +27,10 @@ _Avoid_: Skin, palette
 **Weather**:
 The current conditions where the browser is, shown on a Startpage beside the greeting when the User turns it on. Detailed Weather adds rain chance and feels-like temperature.
 _Avoid_: Forecast, widget
+
+**Background image**:
+A picture a User uploads to show behind their own Startpage. A User keeps up to five, one of them current, so they can switch back. Showing it can be turned off without deleting it.
+_Avoid_: Wallpaper, background (a Theme colour)
 
 **Session**:
 A signed-in browser's long-lived, revocable authorisation to act as a User.
