@@ -15,12 +15,14 @@ import {
   type Startpage,
 } from "@/api";
 import { AppModal, type AppDraft } from "@/components/AppModal";
+import { BackgroundImage } from "@/components/BackgroundImage";
 import { CollapsibleGroup } from "@/components/CollapsibleGroup";
 import { Grid } from "@/components/Grid";
 import { ReorderContext } from "@/components/ReorderContext";
 import { SettingsDrawer } from "@/components/SettingsDrawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Welcome } from "@/components/Welcome";
+import { uploadImage } from "@/lib/backgroundImage";
 import { filterApps, isFilterQuery } from "@/lib/filter";
 import { signOut } from "@/lib/session";
 import { applyTheme, cacheTheme, resolveTheme, usePrefersDark } from "@/lib/theme";
@@ -169,10 +171,12 @@ export function App() {
   const dirty = !!saved && !!draft && isDirty(saved, draft);
   const discardDraft = () => {
     saveSettings.reset();
+    upload.reset();
     setSettingsDraft(null);
   };
   const exitEditMode = () => {
     saveSettings.reset();
+    upload.reset();
     setEditMode(false);
     setEditing(null);
   };
@@ -194,7 +198,18 @@ export function App() {
       refresh();
     },
   });
+  const upload = useMutation({
+    mutationFn: uploadImage,
+    onSuccess: (backgroundImageId) => {
+      saveSettings.reset();
+      setSettingsDraft((current) => {
+        const base = current ?? queryClient.getQueryData<Startpage>(startpageQueryKey)?.settings;
+        return base ? { ...base, backgroundImageId } : current;
+      });
+    },
+  });
   const pageSettings = editMode ? draft : saved;
+  const backgroundImageId = pageSettings?.backgroundImageId ?? null;
   const filterResults = startpage && filtering ? filterApps(startpage.groups.flatMap((g) => g.apps), query) : [];
   const clearQueryAndFocus = () => {
     setQuery("");
@@ -202,7 +217,8 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-secondary font-sans text-foreground">
+    <div className="isolate flex min-h-screen bg-secondary font-sans text-foreground">
+      {backgroundImageId !== null && <BackgroundImage key={backgroundImageId} id={backgroundImageId} />}
       {editMode && (
         <SettingsDrawer
           draft={draft}
@@ -210,6 +226,9 @@ export function App() {
           dirty={dirty}
           saving={saveSettings.isPending}
           error={saveSettings.isError}
+          uploading={upload.isPending}
+          uploadError={upload.error?.message}
+          onUpload={upload.mutate}
           onChange={(next) => {
             saveSettings.reset();
             setSettingsDraft(next);

@@ -1,4 +1,5 @@
 import type { Settings, Theme } from "@/api";
+import { acceptedImageTypes } from "@/lib/backgroundImage";
 import { themeLabel } from "@/lib/theme";
 import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
@@ -8,13 +9,16 @@ type Props = {
   dirty: boolean;
   saving: boolean;
   error: boolean;
+  uploading: boolean;
+  uploadError: string | undefined;
+  onUpload: (file: File) => void;
   onChange: (draft: Settings) => void;
   onSave: () => void;
   onDiscard: () => void;
   onClose: () => void;
 };
 
-export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, onSave, onDiscard, onClose }: Props) {
+export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading, uploadError, onUpload, onChange, onSave, onDiscard, onClose }: Props) {
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
   const valid = !draft || isValidSearchEngine(draft.searchEngine);
 
@@ -86,6 +90,26 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
           </label>
         )}
         {draft && (
+          <section className="space-y-2">
+            <label className="block text-sm font-semibold">
+              Background image
+              <input
+                type="file"
+                accept={acceptedImageTypes.join(",")}
+                disabled={uploading || saving}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) onUpload(file);
+                }}
+                className="mt-2 block w-full text-sm font-normal text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-foreground"
+              />
+            </label>
+            {uploading && <p role="status" className="text-sm text-muted-foreground">Uploading...</p>}
+            {uploadError && <p role="alert" className="text-sm text-destructive">{uploadError}</p>}
+          </section>
+        )}
+        {draft && (
           <label className="flex items-center justify-between gap-4 text-sm font-semibold">
             Show name in greeting
             <input
@@ -104,7 +128,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
           <button
             type="button"
             onClick={onSave}
-            disabled={!dirty || !valid || saving}
+            disabled={!dirty || !valid || saving || uploading}
             className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             Save
@@ -112,7 +136,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
           <button
             type="button"
             onClick={secondary.onClick}
-            disabled={saving}
+            disabled={saving || uploading}
             className="flex-1 rounded-full bg-secondary px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             {secondary.label}
