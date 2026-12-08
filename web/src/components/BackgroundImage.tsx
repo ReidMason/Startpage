@@ -4,7 +4,7 @@ import { backgroundImageUrl } from "@/lib/backgroundImage";
 
 export function BackgroundImage({ id, blur }: { id: number; blur: number }) {
   const [loaded, setLoaded] = useState(false);
-  const radius = blur / 4;
+  const radius = blur / 2;
   // blur fades the edges to transparent, so the picture overhangs the window
   const overhang = radius * 2;
   return (
