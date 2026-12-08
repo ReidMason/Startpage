@@ -27,7 +27,7 @@ import { uploadImage } from "@/lib/backgroundImage";
 import { filterApps, isFilterQuery } from "@/lib/filter";
 import { signOut } from "@/lib/session";
 import { applyTheme, cacheTheme, resolveTheme, usePrefersDark } from "@/lib/theme";
-import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty, withoutImage, withSelectedImage } from "@/lib/settings";
+import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, withoutImage, withSelectedImage } from "@/lib/settings";
 import {
   fetchStartpage,
   optimisticStartpage,
@@ -170,7 +170,8 @@ export function App() {
     applyTheme(document.documentElement, resolveTheme(themes, shownThemeId, prefersDark));
     cacheTheme(localStorage, resolveTheme(themes, savedThemeId, prefersDark));
   }, [themes, startpage, shownThemeId, savedThemeId, prefersDark]);
-  const dirty = !!saved && !!draft && isDirty(saved, draft);
+  const changes = saved && draft ? changedSettings(saved, draft) : {};
+  const dirty = Object.keys(changes).length > 0;
   const resetSettingsMutations = () => {
     saveSettings.reset();
     upload.reset();
@@ -249,6 +250,7 @@ export function App() {
           draft={draft}
           themes={themes ?? []}
           dirty={dirty}
+          changes={changes}
           saving={saveSettings.isPending}
           error={saveSettings.isError}
           imageControls={{
@@ -265,7 +267,7 @@ export function App() {
             setSettingsDraft(next);
           }}
           onSave={() => {
-            if (saved && draft) saveSettings.mutate({ changes: changedSettings(saved, draft), next: draft });
+            if (draft) saveSettings.mutate({ changes, next: draft });
           }}
           onDiscard={discardDraft}
           onClose={exitEditMode}

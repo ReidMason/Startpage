@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import type { Settings } from "@/api";
 import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
@@ -8,35 +10,55 @@ type Props = {
 
 export function SearchSettings({ draft, onChange }: Props) {
   const valid = isValidSearchEngine(draft.searchEngine);
+  // Tied to an address so Discard, which changes it, also drops the Custom choice
+  const [customAddress, setCustomAddress] = useState<string>();
+  const custom =
+    draft.searchEngine === customAddress || !searchEnginePresets.some((preset) => preset.url === draft.searchEngine);
+  const changeAddress = (searchEngine: string) => {
+    setCustomAddress(searchEngine);
+    onChange({ ...draft, searchEngine });
+  };
+  const pill =
+    "rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 
   return (
     <div className="space-y-2">
-      <label htmlFor="search-engine" className="block text-sm font-semibold">
+      <p id="search-engine" className="text-sm font-semibold">
         Search engine
-      </label>
-      <div className="flex flex-wrap gap-2">
+      </p>
+      <div role="group" aria-labelledby="search-engine" className="flex flex-wrap gap-2">
         {searchEnginePresets.map((preset) => (
           <button
             key={preset.name}
             type="button"
-            aria-pressed={draft.searchEngine === preset.url}
-            onClick={() => onChange({ ...draft, searchEngine: preset.url })}
-            className="rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            aria-pressed={!custom && draft.searchEngine === preset.url}
+            onClick={() => {
+              setCustomAddress(undefined);
+              onChange({ ...draft, searchEngine: preset.url });
+            }}
+            className={pill}
           >
             {preset.name}
           </button>
         ))}
+        <button type="button" aria-pressed={custom} onClick={() => setCustomAddress(draft.searchEngine)} className={pill}>
+          Custom
+        </button>
       </div>
-      <input
-        id="search-engine"
-        type="text"
-        value={draft.searchEngine}
-        onChange={(e) => onChange({ ...draft, searchEngine: e.target.value.trim() })}
-        aria-invalid={!valid}
-        autoComplete="off"
-        className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
-      />
-      {!valid && <p className="text-sm text-destructive">Enter a valid http or https address.</p>}
+      {custom && (
+        <>
+          <input
+            type="text"
+            aria-label="Search engine address"
+            value={draft.searchEngine}
+            onChange={(e) => changeAddress(e.target.value.trim())}
+            aria-invalid={!valid}
+            autoComplete="off"
+            className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+          />
+          {!valid && <p className="text-sm text-destructive">Enter a valid http or https address.</p>}
+        </>
+      )}
       <label htmlFor="search-placeholder" className="block pt-2 text-sm font-semibold">
         Search placeholder
       </label>
