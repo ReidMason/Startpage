@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedSettings, withUploadedImage } from "./settings";
+import { changedSettings, withoutImage, withSelectedImage } from "./settings";
 
 const saved = { searchEngine: "https://duckduckgo.com/?q=", showNameInGreeting: false, searchPlaceholder: "Search...", themeId: null, backgroundImageId: null, backgroundEnabled: true, backgroundBlur: 0 };
 
@@ -30,9 +30,21 @@ describe("changedSettings", () => {
   });
 });
 
-describe("withUploadedImage", () => {
-  it("selects the upload and turns the background on, keeping the blur", () => {
+describe("withSelectedImage", () => {
+  it("selects the image and turns the background on, keeping the blur", () => {
     const off = { ...saved, backgroundEnabled: false, backgroundBlur: 40 };
-    expect(withUploadedImage(off, 7)).toEqual({ ...off, backgroundImageId: 7, backgroundEnabled: true });
+    expect(withSelectedImage(off, 7)).toEqual({ ...off, backgroundImageId: 7, backgroundEnabled: true });
+  });
+});
+
+describe("withoutImage", () => {
+  const selected = { ...saved, backgroundImageId: 7, backgroundBlur: 40 };
+
+  it("clears the selection when the selected image is deleted", () => {
+    expect(withoutImage(selected, 7)).toEqual({ ...selected, backgroundImageId: null });
+  });
+
+  it("keeps the selection when another image is deleted", () => {
+    expect(withoutImage(selected, 8)).toEqual(selected);
   });
 });

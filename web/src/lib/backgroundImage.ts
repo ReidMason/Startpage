@@ -14,6 +14,8 @@ export function downscaledSize({ width, height }: Size, maxWidth: number): Size 
 
 export const backgroundImageUrl = (id: number) => `/api/background-images/${id}`;
 
+export const backgroundThumbnailUrl = (id: number) => `${backgroundImageUrl(id)}/thumbnail`;
+
 const toBlob = (canvas: HTMLCanvasElement, type: string) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
 

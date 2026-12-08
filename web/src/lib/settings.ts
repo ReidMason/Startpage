@@ -35,10 +35,13 @@ export function changedSettings(saved: Settings, draft: Settings): SettingsUpdat
   return changes;
 }
 
-export const withUploadedImage = (settings: Settings, backgroundImageId: number): Settings => ({
+export const withSelectedImage = (settings: Settings, backgroundImageId: number): Settings => ({
   ...settings,
   backgroundImageId,
   backgroundEnabled: true,
 });
+
+export const withoutImage = (settings: Settings, imageId: number): Settings =>
+  settings.backgroundImageId === imageId ? { ...settings, backgroundImageId: null } : settings;
 
 export const isDirty = (saved: Settings, draft: Settings) => Object.keys(changedSettings(saved, draft)).length > 0;

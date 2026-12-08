@@ -1,10 +1,11 @@
-import type { Settings, Theme } from "@/api";
-import { acceptedImageTypes } from "@/lib/backgroundImage";
+import type { BackgroundImage, Settings, Theme } from "@/api";
+import { acceptedImageTypes, backgroundThumbnailUrl } from "@/lib/backgroundImage";
 import { themeLabel } from "@/lib/theme";
-import { defaultSearchPlaceholder, isValidSearchEngine, maxBackgroundBlur, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
+import { defaultSearchPlaceholder, isValidSearchEngine, maxBackgroundBlur, maxSearchPlaceholderLength, searchEnginePresets, withSelectedImage } from "@/lib/settings";
 
 type Props = {
   draft: Settings | undefined;
+  images: BackgroundImage[];
   themes: Theme[];
   dirty: boolean;
   saving: boolean;
@@ -12,15 +13,19 @@ type Props = {
   uploading: boolean;
   uploadError: string | undefined;
   onUpload: (file: File) => void;
+  deletingImage: boolean;
+  deleteImageError: boolean;
+  onDeleteImage: (id: number) => void;
   onChange: (draft: Settings) => void;
   onSave: () => void;
   onDiscard: () => void;
   onClose: () => void;
 };
 
-export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading, uploadError, onUpload, onChange, onSave, onDiscard, onClose }: Props) {
+export function SettingsDrawer({ draft, images, themes, dirty, saving, error, uploading, uploadError, onUpload, deletingImage, deleteImageError, onDeleteImage, onChange, onSave, onDiscard, onClose }: Props) {
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
   const valid = !draft || isValidSearchEngine(draft.searchEngine);
+  const changingImages = uploading || deletingImage;
 
   return (
     <aside
@@ -96,7 +101,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading,
               <input
                 type="file"
                 accept={acceptedImageTypes.join(",")}
-                disabled={uploading || saving}
+                disabled={changingImages || saving}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -107,6 +112,35 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading,
             </label>
             {uploading && <p role="status" className="text-sm text-muted-foreground">Uploading...</p>}
             {uploadError && <p role="alert" className="text-sm text-destructive">{uploadError}</p>}
+            {images.length > 0 && (
+              <ul aria-label="Kept Background images" className="grid grid-cols-3 gap-3">
+                {images.map((image, i) => (
+                  <li key={image.id} className="relative">
+                    <button
+                      type="button"
+                      aria-label={`Use image ${i + 1}`}
+                      aria-pressed={draft.backgroundImageId === image.id}
+                      disabled={changingImages || saving}
+                      onClick={() => onChange(withSelectedImage(draft, image.id))}
+                      className="block w-full overflow-hidden rounded-lg bg-secondary ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-primary"
+                    >
+                      <img src={backgroundThumbnailUrl(image.id)} alt="" className="aspect-video w-full object-cover" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete image ${i + 1}`}
+                      title="Delete permanently"
+                      disabled={changingImages || saving}
+                      onClick={() => onDeleteImage(image.id)}
+                      className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-background text-sm text-muted-foreground hover:text-destructive"
+                    >
+                      &times;
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {deleteImageError && <p role="alert" className="text-sm text-destructive">Could not delete. Try again.</p>}
             {draft.backgroundImageId !== null && (
               <>
                 <label className="flex items-center justify-between gap-4 text-sm font-semibold">
@@ -156,7 +190,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading,
           <button
             type="button"
             onClick={onSave}
-            disabled={!dirty || !valid || saving || uploading}
+            disabled={!dirty || !valid || saving || changingImages}
             className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             Save
@@ -164,7 +198,7 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, uploading,
           <button
             type="button"
             onClick={secondary.onClick}
-            disabled={saving || uploading}
+            disabled={saving || changingImages}
             className="flex-1 rounded-full bg-secondary px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             {secondary.label}

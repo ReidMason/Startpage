@@ -5,6 +5,7 @@ import {
   createApp,
   createGroup,
   deleteApp,
+  deleteBackgroundImage,
   listThemes,
   restoreApp,
   updateApp,
@@ -26,7 +27,7 @@ import { uploadImage } from "@/lib/backgroundImage";
 import { filterApps, isFilterQuery } from "@/lib/filter";
 import { signOut } from "@/lib/session";
 import { applyTheme, cacheTheme, resolveTheme, usePrefersDark } from "@/lib/theme";
-import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty, withUploadedImage } from "@/lib/settings";
+import { changedSettings, defaultSearchEngine, defaultSearchPlaceholder, isDirty, withoutImage, withSelectedImage } from "@/lib/settings";
 import {
   fetchStartpage,
   optimisticStartpage,
@@ -34,6 +35,7 @@ import {
   rollbackStartpage,
   setStartpage,
   startpageQueryKey,
+  updateStartpage,
 } from "@/lib/startpage";
 
 type Editing = { kind: "new"; groupId: number } | { kind: "existing"; app: AppModel };
@@ -172,11 +174,13 @@ export function App() {
   const discardDraft = () => {
     saveSettings.reset();
     upload.reset();
+    removeImage.reset();
     setSettingsDraft(null);
   };
   const exitEditMode = () => {
     saveSettings.reset();
     upload.reset();
+    removeImage.reset();
     setEditMode(false);
     setEditing(null);
   };
@@ -204,8 +208,26 @@ export function App() {
       saveSettings.reset();
       setSettingsDraft((current) => {
         const base = current ?? queryClient.getQueryData<Startpage>(startpageQueryKey)?.settings;
-        return base ? withUploadedImage(base, backgroundImageId) : current;
+        return base ? withSelectedImage(base, backgroundImageId) : current;
       });
+      refresh();
+    },
+  });
+  const removeImage = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await deleteBackgroundImage({ path: { id } });
+      if (res.error && res.response?.status !== 404) throw new Error(`deleting image failed: ${res.response?.status}`);
+    },
+    onSuccess: async (_data, id) => {
+      saveSettings.reset();
+      await queryClient.cancelQueries({ queryKey: startpageQueryKey });
+      updateStartpage(queryClient, (page) => ({
+        ...page,
+        backgroundImages: page.backgroundImages?.filter((image) => image.id !== id),
+        settings: withoutImage(page.settings, id),
+      }));
+      setSettingsDraft((current) => current && withoutImage(current, id));
+      refresh();
     },
   });
   const pageSettings = editMode ? draft : saved;
@@ -224,6 +246,7 @@ export function App() {
       {editMode && (
         <SettingsDrawer
           draft={draft}
+          images={startpage?.backgroundImages ?? []}
           themes={themes ?? []}
           dirty={dirty}
           saving={saveSettings.isPending}
@@ -231,6 +254,9 @@ export function App() {
           uploading={upload.isPending}
           uploadError={upload.error?.message}
           onUpload={upload.mutate}
+          deletingImage={removeImage.isPending}
+          deleteImageError={removeImage.isError}
+          onDeleteImage={removeImage.mutate}
           onChange={(next) => {
             saveSettings.reset();
             setSettingsDraft(next);
