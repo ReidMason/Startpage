@@ -28,7 +28,13 @@ async function encode(bitmap: ImageBitmap, maxWidth: number): Promise<Blob> {
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   let blob = await toBlob(canvas, "image/webp");
   // Safari cannot encode WebP and silently returns a much larger PNG
-  if (blob?.type !== "image/webp") blob = await toBlob(canvas, "image/jpeg");
+  if (blob?.type !== "image/webp") {
+    // JPEG has no alpha, so transparency would otherwise encode as black
+    context.globalCompositeOperation = "destination-over";
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    blob = await toBlob(canvas, "image/jpeg");
+  }
   if (!blob) throw new Error("Could not process that image.");
   return blob;
 }
