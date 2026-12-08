@@ -45,7 +45,7 @@ const sectionOf: Record<keyof Settings, SectionName> = {
 
 export function SettingsDrawer({ draft, themes, dirty, changes, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
-  const invalid = draft && !isValidSearchEngine(draft.searchEngine) ? ({ setting: "searchEngine", label: "Search engine" } as const) : undefined;
+  const invalid = draft && !isValidSearchEngine(draft.searchEngine) ? ({ setting: "searchEngine", label: "Search engine address" } as const) : undefined;
   const invalidSection = invalid && sectionOf[invalid.setting];
   const changingImages = imageControls.uploading || imageControls.deleting;
   const [openSection, setOpenSection] = useState<SectionName>("Search");

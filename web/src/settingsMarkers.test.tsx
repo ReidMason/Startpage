@@ -51,18 +51,18 @@ test("Save clears the unsaved markers", async () => {
 test("an invalid value marks its Settings section and is named above the disabled Save", async () => {
   const { user, drawer, openSection } = await openSettings({ settings: { searchEngine: "https://example.com/?q=" } });
   const search = drawer.getByRole("button", { name: "Search" });
-  const address = drawer.getByRole("textbox", { name: "Search engine" });
+  const address = drawer.getByRole("textbox", { name: "Search engine address" });
 
   await user.clear(address);
   await openSection("Greeting");
 
   expect(search).toHaveAccessibleDescription("Invalid value, unsaved changes");
   expect(drawer.getByRole("button", { name: "Save" })).toBeDisabled();
-  expect(drawer.getByRole("button", { name: "Save" })).toHaveAccessibleDescription("Invalid Search engine in Search");
-  expect(drawer.getByText("Invalid Search engine in Search")).toBeVisible();
+  expect(drawer.getByRole("button", { name: "Save" })).toHaveAccessibleDescription("Invalid Search engine address in Search");
+  expect(drawer.getByText("Invalid Search engine address in Search")).toBeVisible();
 
   await user.click(drawer.getByRole("button", { name: "Discard" }));
 
   expect(search).not.toHaveAccessibleDescription();
-  expect(drawer.queryByText(/Invalid Search engine/)).not.toBeInTheDocument();
+  expect(drawer.queryByText(/Invalid Search engine address/)).not.toBeInTheDocument();
 });
