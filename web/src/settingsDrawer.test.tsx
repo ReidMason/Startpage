@@ -34,6 +34,7 @@ test("Save sends the changes from every Settings section at once", async () => {
   await openSection("Theme");
   await user.click(drawer.getByRole("radio", { name: "Dark" }));
   await openSection("Background");
+  await user.click(drawer.getByRole("button", { name: "Previous images (1)" }));
   await user.click(drawer.getByRole("button", { name: "Use image 1" }));
   await openSection("Greeting");
   await user.click(drawer.getByRole("switch", { name: "Show name in greeting" }));
@@ -75,7 +76,7 @@ test("an uploaded Background image stays in the draft across Settings sections",
 
   await openSection("Background");
   await user.upload(drawer.getByLabelText("Background image"), new File(["x"], "hill.png", { type: "image/png" }));
-  expect(await drawer.findByRole("button", { name: "Use image 1" })).toHaveAttribute("aria-pressed", "true");
+  expect(await drawer.findByRole("img", { name: "Current Background image" })).toBeVisible();
   await openSection("Search");
   await user.click(drawer.getByRole("button", { name: "Save" }));
 

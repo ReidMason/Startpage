@@ -78,6 +78,12 @@ export function installFakeApi({
     return Response.json({ id }, { status: 201 });
   });
 
+  on("DELETE /api/background-images/{id}", (_, id) => {
+    startpage.backgroundImages = startpage.backgroundImages.filter((image) => image.id !== id);
+    if (startpage.settings.backgroundImageId === id) startpage.settings.backgroundImageId = null;
+    return noContent();
+  });
+
   client.setConfig({
     baseUrl: window.location.origin,
     fetch: async (input) => {

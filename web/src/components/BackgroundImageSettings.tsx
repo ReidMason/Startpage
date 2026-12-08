@@ -1,3 +1,4 @@
+import { Icon } from "@iconify/react";
 import { useState } from "react";
 
 import type { BackgroundImage, Settings } from "@/api";
@@ -22,14 +23,39 @@ type Props = ImageControls & {
   onChange: (draft: Settings) => void;
 };
 
+function DeleteImageButton({ label, disabled, onDelete }: { label: string; disabled: boolean; onDelete: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <button
+      type="button"
+      aria-label={confirming ? undefined : label}
+      disabled={disabled}
+      onClick={(e) => {
+        // Safari does not focus clicked buttons, so blur would never cancel the confirmation
+        e.currentTarget.focus();
+        setConfirming(!confirming);
+        if (confirming) onDelete();
+      }}
+      onBlur={() => setConfirming(false)}
+      className="absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background text-sm text-muted-foreground hover:text-destructive data-[confirming=true]:px-2 data-[confirming=true]:text-xs data-[confirming=true]:font-semibold data-[confirming=true]:text-destructive"
+      data-confirming={confirming}
+    >
+      {confirming ? "Delete permanently?" : <span aria-hidden>&times;</span>}
+    </button>
+  );
+}
+
 export function BackgroundImageSettings({ draft, saving, onChange, images, uploading, uploadError, onUpload, deleting, deleteError, onDelete }: Props) {
   const disabled = uploading || deleting || saving;
   const [draggingOver, setDraggingOver] = useState(false);
+  const [showPrevious, setShowPrevious] = useState(false);
+  const previous = images.filter((image) => image.id !== draft.backgroundImageId);
 
   return (
     <div className="space-y-2">
-      <label
-        data-dragging-over={draggingOver}
+      <div
+        className="relative"
         onDragOver={(e) => {
           e.preventDefault();
           e.dataTransfer.dropEffect = disabled ? "none" : "copy";
@@ -44,26 +70,38 @@ export function BackgroundImageSettings({ draft, saving, onChange, images, uploa
           const file = e.dataTransfer.files[0];
           if (file && !disabled) onUpload(file);
         }}
-        className="relative flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-secondary text-center text-sm text-muted-foreground hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-40 data-[dragging-over=true]:border-primary data-[dragging-over=true]:text-foreground data-[dragging-over=true]:ring-2 data-[dragging-over=true]:ring-primary"
       >
-        {draft.backgroundImageId === null ? (
-          <span className="px-4">Drop an image or click to upload</span>
-        ) : (
-          <img src={backgroundImageUrl(draft.backgroundImageId)} alt="Current Background image" className="size-full object-cover" />
+        <label
+          data-dragging-over={draggingOver}
+          className="relative flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-secondary text-center text-sm text-muted-foreground hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-40 data-[dragging-over=true]:border-primary data-[dragging-over=true]:text-foreground data-[dragging-over=true]:ring-2 data-[dragging-over=true]:ring-primary"
+        >
+          {draft.backgroundImageId === null ? (
+            <span className="px-4">Drop an image or click to upload</span>
+          ) : (
+            <img src={backgroundImageUrl(draft.backgroundImageId)} alt="Current Background image" className="size-full object-cover" />
+          )}
+          <input
+            type="file"
+            aria-label="Background image"
+            accept={acceptedImageTypes.join(",")}
+            disabled={disabled}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onUpload(file);
+            }}
+            className="sr-only"
+          />
+        </label>
+        {draft.backgroundImageId !== null && (
+          <DeleteImageButton
+            key={draft.backgroundImageId}
+            label="Delete current image"
+            disabled={disabled}
+            onDelete={() => onDelete(draft.backgroundImageId!)}
+          />
         )}
-        <input
-          type="file"
-          aria-label="Background image"
-          accept={acceptedImageTypes.join(",")}
-          disabled={disabled}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) onUpload(file);
-          }}
-          className="sr-only"
-        />
-      </label>
+      </div>
       {uploading && <p role="status" className="text-sm text-muted-foreground">Uploading...</p>}
       {uploadError && <p role="alert" className="text-sm text-destructive">{uploadError}</p>}
       {draft.backgroundImageId !== null && (
@@ -92,33 +130,36 @@ export function BackgroundImageSettings({ draft, saving, onChange, images, uploa
           </Dependent>
         </>
       )}
-      {images.length > 0 && (
-        <ul aria-label="Kept Background images" className="grid grid-cols-3 gap-3">
-          {images.map((image, i) => (
-            <li key={image.id} className="relative">
-              <button
-                type="button"
-                aria-label={`Use image ${i + 1}`}
-                aria-pressed={draft.backgroundImageId === image.id}
-                disabled={disabled}
-                onClick={() => onChange(withSelectedImage(draft, image.id))}
-                className="block w-full overflow-hidden rounded-lg bg-secondary ring-offset-2 ring-offset-background aria-pressed:ring-2 aria-pressed:ring-primary"
-              >
-                <img src={backgroundThumbnailUrl(image.id)} alt="" className="aspect-video w-full object-cover" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete image ${i + 1}`}
-                title="Delete permanently"
-                disabled={disabled}
-                onClick={() => onDelete(image.id)}
-                className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-background text-sm text-muted-foreground hover:text-destructive"
-              >
-                &times;
-              </button>
-            </li>
-          ))}
-        </ul>
+      {previous.length > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={showPrevious}
+            onClick={() => setShowPrevious(!showPrevious)}
+            className="flex w-full items-center justify-between text-sm font-semibold"
+          >
+            Previous images ({previous.length})
+            <Icon icon={showPrevious ? "lucide:chevron-up" : "lucide:chevron-down"} aria-hidden className="size-4" />
+          </button>
+          {showPrevious && (
+            <ul aria-label="Previous Background images" className="grid grid-cols-2 gap-3">
+              {previous.map((image, i) => (
+                <li key={image.id} className="relative">
+                  <button
+                    type="button"
+                    aria-label={`Use image ${i + 1}`}
+                    disabled={disabled}
+                    onClick={() => onChange(withSelectedImage(draft, image.id))}
+                    className="block w-full overflow-hidden rounded-lg bg-secondary"
+                  >
+                    <img src={backgroundThumbnailUrl(image.id)} alt="" className="aspect-video w-full object-cover" />
+                  </button>
+                  <DeleteImageButton label={`Delete image ${i + 1}`} disabled={disabled} onDelete={() => onDelete(image.id)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       {deleteError && <p role="alert" className="text-sm text-destructive">Could not delete. Try again.</p>}
     </div>
