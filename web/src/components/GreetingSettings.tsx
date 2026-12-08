@@ -1,27 +1,6 @@
 import type { Settings } from "@/api";
-
-type SwitchProps = {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
-};
-
-function SettingSwitch({ label, checked, disabled, onChange }: SwitchProps) {
-  return (
-    <label className="flex items-center justify-between gap-4 text-sm font-semibold has-disabled:opacity-40">
-      {label}
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-primary"
-      />
-    </label>
-  );
-}
+import { Dependent } from "@/components/ui/dependent";
+import { Switch } from "@/components/ui/switch";
 
 type Props = {
   draft: Settings;
@@ -31,22 +10,24 @@ type Props = {
 export function GreetingSettings({ draft, onChange }: Props) {
   return (
     <div className="space-y-4">
-      <SettingSwitch
+      <Switch
         label="Show name in greeting"
         checked={draft.showNameInGreeting}
         onChange={(showNameInGreeting) => onChange({ ...draft, showNameInGreeting })}
       />
-      <SettingSwitch
+      <Switch
         label="Show weather"
         checked={draft.showWeather}
         onChange={(showWeather) => onChange({ ...draft, showWeather })}
       />
-      <SettingSwitch
-        label="Detailed weather"
-        checked={draft.detailedWeather}
-        disabled={!draft.showWeather}
-        onChange={(detailedWeather) => onChange({ ...draft, detailedWeather })}
-      />
+      <Dependent>
+        <Switch
+          label="Detailed weather"
+          checked={draft.detailedWeather}
+          disabled={!draft.showWeather}
+          onChange={(detailedWeather) => onChange({ ...draft, detailedWeather })}
+        />
+      </Dependent>
     </div>
   );
 }
