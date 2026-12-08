@@ -45,5 +45,3 @@ export const withSelectedImage = (settings: Settings, backgroundImageId: number)
 
 export const withoutImage = (settings: Settings, imageId: number): Settings =>
   settings.backgroundImageId === imageId ? { ...settings, backgroundImageId: null } : settings;
-
-export const isDirty = (saved: Settings, draft: Settings) => Object.keys(changedSettings(saved, draft)).length > 0;
