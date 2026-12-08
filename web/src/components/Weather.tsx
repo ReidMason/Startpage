@@ -17,7 +17,7 @@ const browserDeps: WeatherDeps = {
   now: Date.now,
 };
 
-const weatherSize = "h-20 w-72";
+const weatherSize = "h-20 w-72 max-w-full";
 
 export function Weather({ detailed }: { detailed: boolean }) {
   const { data: weather } = useQuery({
@@ -33,8 +33,8 @@ export function Weather({ detailed }: { detailed: boolean }) {
   if (weather === null) return null;
   if (!weather) return <Skeleton className={weatherSize} />;
   return (
-    <div className={`${weatherSize} flex items-center gap-4 lg:justify-end`}>
-      <Icon icon={weather.icon} aria-hidden className="size-14 shrink-0 text-primary" />
+    <div className={`${weatherSize} flex items-center gap-3 sm:gap-4 lg:justify-end`}>
+      <Icon icon={weather.icon} aria-hidden className="size-10 shrink-0 sm:size-14 text-primary" />
       <div className="min-w-0">
         <div className="text-3xl font-bold">{Math.round(weather.temperature)}°C</div>
         <div className="truncate text-sm text-muted-foreground">{weather.description}</div>
