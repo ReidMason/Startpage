@@ -17,7 +17,7 @@ OIDC_CLIENT_SECRET=...
 Then:
 
 ```sh
-docker compose up --build
+just up
 ```
 
 Open <http://localhost:8080>. `PUBLIC_BASE_URL` defaults to `http://localhost:8080`; override it in `.env` if you change the port.
@@ -48,6 +48,18 @@ Create these once in the Authentik admin interface.
 Startup exits non-zero naming the problem if a required variable is missing, `PUBLIC_BASE_URL` is not an absolute URL, or OIDC discovery against `OIDC_ISSUER_URL` fails. Check the values against this section.
 
 ## Development
+
+With the `.env` file and Authentik setup from [Run locally](#run-locally):
+
+```sh
+just dev
+```
+
+Open <http://localhost:8080>. Changes under `web/` appear immediately. After changing Go code, run `docker compose -f docker-compose.dev.yml restart api`.
+
+The dev database is separate from the `just up` one. Stop the `just up` stack first, as both use port 8080.
+
+### Without Docker for the app
 
 ```sh
 cd web && pnpm install && pnpm build   # builds the SPA into web/dist for embedding

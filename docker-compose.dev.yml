@@ -1,0 +1,59 @@
+name: startpage-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: startpage
+      POSTGRES_PASSWORD: startpage
+      POSTGRES_DB: startpage
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U startpage"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    image: golang:1.27-alpine
+    working_dir: /src
+    command: go run ./cmd/startpage
+    volumes:
+      - .:/src
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
+    environment:
+      DATABASE_URL: postgres://startpage:startpage@postgres:5432/startpage?sslmode=disable
+      PUBLIC_BASE_URL: http://localhost:8080
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:?see README}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?see README}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?see README}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: node:24-alpine
+    working_dir: /web
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile --store-dir /pnpm-store && pnpm dev --host"
+    ports:
+      # Published on 8080 so the registered OIDC redirect URI works unchanged.
+      - 127.0.0.1:8080:5173
+    volumes:
+      - ./web:/web
+      - web-node-modules:/web/node_modules
+      - pnpm-store:/pnpm-store
+    environment:
+      API_URL: http://api:8080
+      CI: "true"
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    depends_on:
+      - api
+
+volumes:
+  postgres:
+  go-mod:
+  go-build:
+  web-node-modules:
+  pnpm-store:
