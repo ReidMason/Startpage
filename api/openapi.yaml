@@ -314,7 +314,7 @@ components:
           type: boolean
     Settings:
       type: object
-      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId]
+      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather]
       properties:
         searchEngine:
           type: string
@@ -329,6 +329,9 @@ components:
           format: int64
           nullable: true
           description: The chosen Theme; null means System. Also null while the chosen Theme is removed.
+        showWeather:
+          type: boolean
+          description: Show Weather beside the greeting; defaults to false
     SettingsUpdate:
       type: object
       minProperties: 1
@@ -347,6 +350,8 @@ components:
           format: int64
           nullable: true
           description: Must be an existing Theme; null returns to System
+        showWeather:
+          type: boolean
     Theme:
       type: object
       required: [id, name, background, foreground, card, cardForeground, primary, primaryForeground, secondary, secondaryForeground, muted, mutedForeground, accent, accentForeground, destructive, border, input, ring]

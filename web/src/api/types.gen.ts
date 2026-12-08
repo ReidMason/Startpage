@@ -71,6 +71,10 @@ export type Settings = {
      * The chosen Theme; null means System. Also null while the chosen Theme is removed.
      */
     themeId: number | null;
+    /**
+     * Show Weather beside the greeting; defaults to false
+     */
+    showWeather: boolean;
 };
 
 export type SettingsUpdate = {
@@ -87,6 +91,7 @@ export type SettingsUpdate = {
      * Must be an existing Theme; null returns to System
      */
     themeId?: number | null;
+    showWeather?: boolean;
 };
 
 export type Theme = {

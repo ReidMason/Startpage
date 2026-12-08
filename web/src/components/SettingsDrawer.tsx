@@ -97,6 +97,18 @@ export function SettingsDrawer({ draft, themes, dirty, saving, error, onChange, 
             />
           </label>
         )}
+        {draft && (
+          <label className="flex items-center justify-between gap-4 text-sm font-semibold">
+            Show weather
+            <input
+              type="checkbox"
+              role="switch"
+              checked={draft.showWeather}
+              onChange={(e) => onChange({ ...draft, showWeather: e.target.checked })}
+              className="size-4 accent-primary"
+            />
+          </label>
+        )}
       </div>
       <div className="sticky bottom-0 space-y-2 bg-background p-4">
         {error && <p className="text-sm text-destructive">Could not save. Try again.</p>}
