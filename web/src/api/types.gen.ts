@@ -101,6 +101,10 @@ export type Settings = {
      * How opaque the Card background is; defaults to 100
      */
     cardOpacity: number;
+    /**
+     * How much the Card blurs what is behind it; defaults to 0
+     */
+    cardBlur: number;
 };
 
 export type SettingsUpdate = {
@@ -132,6 +136,10 @@ export type SettingsUpdate = {
      * How opaque the Card background is; defaults to 100
      */
     cardOpacity?: number;
+    /**
+     * How much the Card blurs what is behind it; defaults to 0
+     */
+    cardBlur?: number;
 };
 
 export type Theme = {
@@ -517,7 +525,7 @@ export type UpdateSettingsData = {
 
 export type UpdateSettingsErrors = {
     /**
-     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, a backgroundImageId that is not the User's, a backgroundBlur outside 0 to 100, or a cardOpacity outside 0 to 100
+     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, a backgroundImageId that is not the User's, a backgroundBlur outside 0 to 100, a cardOpacity outside 0 to 100, or a cardBlur outside 0 to 100
      */
     400: unknown;
     /**

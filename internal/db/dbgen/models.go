@@ -59,6 +59,7 @@ type Setting struct {
 	BackgroundEnabled  bool
 	BackgroundBlur     int32
 	CardOpacity        int32
+	CardBlur           int32
 }
 
 type Theme struct {

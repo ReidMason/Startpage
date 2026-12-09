@@ -14,6 +14,7 @@ type percentSetting struct {
 var percentSettings = []percentSetting{
 	{"backgroundBlur", 0, func(s settingsJSON) int { return s.BackgroundBlur }},
 	{"cardOpacity", 100, func(s settingsJSON) int { return s.CardOpacity }},
+	{"cardBlur", 0, func(s settingsJSON) int { return s.CardBlur }},
 }
 
 func TestPercentSettingsDefaultAndAcceptZeroToHundred(t *testing.T) {
