@@ -274,7 +274,10 @@ export function App() {
       )}
       <div className="min-w-0 flex-1 px-8 py-[5%]">
         <main
-          style={{ backgroundColor: `color-mix(in srgb, var(--card) ${pageSettings?.cardOpacity ?? 100}%, transparent)` }}
+          style={{
+            backgroundColor: `color-mix(in srgb, var(--card) ${pageSettings?.cardOpacity ?? 100}%, transparent)`,
+            backdropFilter: `blur(${(pageSettings?.cardBlur ?? 0) / 2}px)`,
+          }}
           className="mx-auto flex max-w-screen-2xl flex-col gap-8 rounded-2xl p-8 sm:p-16"
         >
           <Welcome

@@ -45,6 +45,7 @@ const sectionOf: Record<keyof Settings, SectionName> = {
   searchPlaceholder: "Search",
   themeId: "Theme",
   cardOpacity: "Theme",
+  cardBlur: "Theme",
   backgroundImageId: "Background",
   backgroundEnabled: "Background",
   backgroundBlur: "Background",

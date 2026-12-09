@@ -14,6 +14,7 @@ export const defaultSearchPlaceholder = "Search...";
 export const maxSearchPlaceholderLength = 40;
 export const maxBackgroundBlur = 100;
 export const maxCardOpacity = 100;
+export const maxCardBlur = 100;
 
 export function isValidSearchEngine(address: string): boolean {
   try {
@@ -36,6 +37,7 @@ export function changedSettings(saved: Settings, draft: Settings): SettingsUpdat
   if (draft.backgroundEnabled !== saved.backgroundEnabled) changes.backgroundEnabled = draft.backgroundEnabled;
   if (draft.backgroundBlur !== saved.backgroundBlur) changes.backgroundBlur = draft.backgroundBlur;
   if (draft.cardOpacity !== saved.cardOpacity) changes.cardOpacity = draft.cardOpacity;
+  if (draft.cardBlur !== saved.cardBlur) changes.cardBlur = draft.cardBlur;
   return changes;
 }
 
