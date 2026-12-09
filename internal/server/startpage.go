@@ -50,6 +50,7 @@ type settingsResponse struct {
 	BackgroundImageID  *int64 `json:"backgroundImageId"`
 	BackgroundEnabled  bool   `json:"backgroundEnabled"`
 	BackgroundBlur     int32  `json:"backgroundBlur"`
+	CardOpacity        int32  `json:"cardOpacity"`
 }
 
 type themeResponse struct {
@@ -124,11 +125,12 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		BackgroundImageID  optionalID `json:"backgroundImageId"`
 		BackgroundEnabled  *bool      `json:"backgroundEnabled"`
 		BackgroundBlur     *int32     `json:"backgroundBlur"`
+		CardOpacity        *int32     `json:"cardOpacity"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil && in.CardOpacity == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -186,6 +188,13 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		}
 		params.BackgroundBlur = pgtype.Int4{Int32: *in.BackgroundBlur, Valid: true}
 	}
+	if in.CardOpacity != nil {
+		if *in.CardOpacity < 0 || *in.CardOpacity > maxCardOpacity {
+			http.Error(w, fmt.Sprintf("cardOpacity must be between 0 and %d", maxCardOpacity), http.StatusBadRequest)
+			return
+		}
+		params.CardOpacity = pgtype.Int4{Int32: *in.CardOpacity, Valid: true}
+	}
 	if in.ShowNameInGreeting != nil {
 		params.ShowNameInGreeting = pgtype.Bool{Bool: *in.ShowNameInGreeting, Valid: true}
 	}
@@ -233,6 +242,7 @@ const (
 	defaultSearchPlaceholder   = "Search..."
 	maxSearchPlaceholderLength = 40
 	maxBackgroundBlur          = 100
+	maxCardOpacity             = 100
 )
 
 func nullableID(id pgtype.Int8) *int64 {
@@ -311,6 +321,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 		ShowWeather: settings.ShowWeather, DetailedWeather: settings.DetailedWeather,
 		BackgroundImageID: nullableID(settings.BackgroundImageID),
 		BackgroundEnabled: settings.BackgroundEnabled, BackgroundBlur: settings.BackgroundBlur,
+		CardOpacity: settings.CardOpacity,
 	}})
 }
 

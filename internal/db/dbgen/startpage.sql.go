@@ -137,7 +137,8 @@ SELECT COALESCE(s.search_engine, $1::text)::text AS search_engine,
        t.id AS theme_id,
        s.background_image_id,
        COALESCE(s.background_enabled, true)::boolean AS background_enabled,
-       COALESCE(s.background_blur, 0)::integer AS background_blur
+       COALESCE(s.background_blur, 0)::integer AS background_blur,
+       COALESCE(s.card_opacity, 100)::integer AS card_opacity
 FROM (SELECT) one_row
 LEFT JOIN settings s ON s.user_id = $3
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL
@@ -159,6 +160,7 @@ type GetSettingsRow struct {
 	BackgroundImageID  pgtype.Int8
 	BackgroundEnabled  bool
 	BackgroundBlur     int32
+	CardOpacity        int32
 }
 
 func (q *Queries) GetSettings(ctx context.Context, arg GetSettingsParams) (GetSettingsRow, error) {
@@ -174,6 +176,7 @@ func (q *Queries) GetSettings(ctx context.Context, arg GetSettingsParams) (GetSe
 		&i.BackgroundImageID,
 		&i.BackgroundEnabled,
 		&i.BackgroundBlur,
+		&i.CardOpacity,
 	)
 	return i, err
 }
@@ -475,18 +478,19 @@ func (q *Queries) UpdateGroup(ctx context.Context, arg UpdateGroupParams) (int64
 }
 
 const updateSettings = `-- name: UpdateSettings :exec
-INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, show_weather, detailed_weather, background_image_id, background_enabled, background_blur)
-VALUES ($1, COALESCE($2::text, $3::text), COALESCE($4::boolean, false), COALESCE($5::text, $6::text), $7::bigint, COALESCE($8::boolean, false), COALESCE($9::boolean, false), $10::bigint, COALESCE($11::boolean, true), COALESCE($12::integer, 0))
+INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, show_weather, detailed_weather, background_image_id, background_enabled, background_blur, card_opacity)
+VALUES ($1, COALESCE($2::text, $3::text), COALESCE($4::boolean, false), COALESCE($5::text, $6::text), $7::bigint, COALESCE($8::boolean, false), COALESCE($9::boolean, false), $10::bigint, COALESCE($11::boolean, true), COALESCE($12::integer, 0), COALESCE($13::integer, 100))
 ON CONFLICT (user_id) DO UPDATE SET
     search_engine = COALESCE($2::text, settings.search_engine),
     show_name_in_greeting = COALESCE($4::boolean, settings.show_name_in_greeting),
     search_placeholder = COALESCE($5::text, settings.search_placeholder),
     show_weather = COALESCE($8::boolean, settings.show_weather),
     detailed_weather = COALESCE($9::boolean, settings.detailed_weather),
-    theme_id = CASE WHEN $13::boolean THEN $7::bigint ELSE settings.theme_id END,
-    background_image_id = CASE WHEN $14::boolean THEN $10::bigint ELSE settings.background_image_id END,
+    theme_id = CASE WHEN $14::boolean THEN $7::bigint ELSE settings.theme_id END,
+    background_image_id = CASE WHEN $15::boolean THEN $10::bigint ELSE settings.background_image_id END,
     background_enabled = COALESCE($11::boolean, settings.background_enabled),
-    background_blur = COALESCE($12::integer, settings.background_blur)
+    background_blur = COALESCE($12::integer, settings.background_blur),
+    card_opacity = COALESCE($13::integer, settings.card_opacity)
 `
 
 type UpdateSettingsParams struct {
@@ -502,6 +506,7 @@ type UpdateSettingsParams struct {
 	BackgroundImageID        pgtype.Int8
 	BackgroundEnabled        pgtype.Bool
 	BackgroundBlur           pgtype.Int4
+	CardOpacity              pgtype.Int4
 	SetThemeID               bool
 	SetBackgroundImageID     bool
 }
@@ -520,6 +525,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.BackgroundImageID,
 		arg.BackgroundEnabled,
 		arg.BackgroundBlur,
+		arg.CardOpacity,
 		arg.SetThemeID,
 		arg.SetBackgroundImageID,
 	)

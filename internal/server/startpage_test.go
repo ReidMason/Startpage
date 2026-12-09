@@ -38,6 +38,7 @@ type settingsJSON struct {
 	BackgroundImageID  *int64 `json:"backgroundImageId"`
 	BackgroundBlur     int    `json:"backgroundBlur"`
 	BackgroundEnabled  bool   `json:"backgroundEnabled"`
+	CardOpacity        int    `json:"cardOpacity"`
 }
 
 type startpageJSON struct {
