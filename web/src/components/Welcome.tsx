@@ -37,6 +37,7 @@ type Props = {
   searchEngine: string;
   searchPlaceholder: string;
   showName: boolean;
+  calendarLink: string;
   showWeather: boolean;
   detailedWeather: boolean;
   query: string;
@@ -47,7 +48,7 @@ type Props = {
   onFocusChange: (focused: boolean) => void;
 };
 
-export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, showWeather, detailedWeather, query, onQueryChange, onEscape, bestMatch, inputRef, onFocusChange }: Props) {
+export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, calendarLink, showWeather, detailedWeather, query, onQueryChange, onEscape, bestMatch, inputRef, onFocusChange }: Props) {
   const { data: name } = useQuery({
     queryKey: meQueryKey,
     queryFn: fetchDisplayName,
@@ -106,7 +107,9 @@ export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, s
       </form>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="mb-3 text-xl font-semibold">{formatDate(now)}</div>
+          <div className="mb-3 text-xl font-semibold">
+            {calendarLink && !editMode ? <a href={calendarLink}>{formatDate(now)}</a> : formatDate(now)}
+          </div>
           <div className="text-4xl font-bold md:text-5xl">{showName && name ? `${greetingFor(now)}, ${name}` : greetingFor(now)}</div>
         </div>
         {showWeather && <Weather detailed={detailedWeather} />}

@@ -279,6 +279,7 @@ export function App() {
             searchEngine={pageSettings?.searchEngine ?? defaultSearchEngine}
             searchPlaceholder={pageSettings?.searchPlaceholder || defaultSearchPlaceholder}
             showName={pageSettings?.showNameInGreeting ?? false}
+            calendarLink={pageSettings?.calendarLink ?? ""}
             showWeather={saved?.showWeather ?? false}
             detailedWeather={pageSettings?.detailedWeather ?? false}
             query={query}

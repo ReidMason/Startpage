@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { App } from "@/App";
 import { installFakeApi, type FakeApiOptions } from "@/test/fakeApi";
 
-function renderApp(options?: FakeApiOptions) {
+export function renderApp(options?: FakeApiOptions) {
   const api = installFakeApi(options);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const user = userEvent.setup();
