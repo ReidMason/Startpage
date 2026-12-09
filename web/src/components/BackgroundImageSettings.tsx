@@ -3,9 +3,10 @@ import { useState } from "react";
 
 import type { BackgroundImage, Settings } from "@/api";
 import { Dependent } from "@/components/Dependent";
+import { PercentSlider } from "@/components/PercentSlider";
 import { Switch } from "@/components/Switch";
 import { acceptedImageTypes, backgroundImageUrl, backgroundThumbnailUrl } from "@/lib/backgroundImage";
-import { maxBackgroundBlur, withSelectedImage } from "@/lib/settings";
+import { withSelectedImage } from "@/lib/settings";
 
 export type ImageControls = {
   images: BackgroundImage[];
@@ -112,21 +113,12 @@ export function BackgroundImageSettings({ draft, saving, onChange, images, uploa
             onChange={(backgroundEnabled) => onChange({ ...draft, backgroundEnabled })}
           />
           <Dependent>
-            <label className="block text-sm font-semibold has-disabled:opacity-40">
-              <span className="flex justify-between">
-                Background blur
-                <span className="font-normal text-muted-foreground">{draft.backgroundBlur}%</span>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={maxBackgroundBlur}
-                value={draft.backgroundBlur}
-                disabled={!draft.backgroundEnabled}
-                onChange={(e) => onChange({ ...draft, backgroundBlur: Number(e.target.value) })}
-                className="mt-2 block w-full accent-primary"
-              />
-            </label>
+            <PercentSlider
+              label="Background blur"
+              value={draft.backgroundBlur}
+              disabled={!draft.backgroundEnabled}
+              onChange={(backgroundBlur) => onChange({ ...draft, backgroundBlur })}
+            />
           </Dependent>
         </>
       )}

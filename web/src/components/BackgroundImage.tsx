@@ -1,10 +1,11 @@
 import { useState } from "react";
 
 import { backgroundImageUrl } from "@/lib/backgroundImage";
+import { blurRadiusPx } from "@/lib/settings";
 
 export function BackgroundImage({ id, blur }: { id: number; blur: number }) {
   const [loaded, setLoaded] = useState(false);
-  const radius = blur / 2;
+  const radius = blurRadiusPx(blur);
   return (
     <>
       <img
