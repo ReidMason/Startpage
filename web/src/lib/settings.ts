@@ -12,9 +12,9 @@ export const searchEnginePresets = [
 
 export const defaultSearchPlaceholder = "Search...";
 export const maxSearchPlaceholderLength = 40;
-export const maxBackgroundBlur = 100;
-export const maxCardOpacity = 100;
-export const maxCardBlur = 100;
+export const maxPercent = 100;
+
+export const blurRadiusPx = (percent: number) => percent / 2;
 
 export function isValidSearchEngine(address: string): boolean {
   try {

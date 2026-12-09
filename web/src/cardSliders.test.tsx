@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
 import type { Settings } from "@/api";
@@ -42,5 +42,17 @@ describe.each(sliders)("$field slider", ({ label, field, initial }) => {
     setSlider(slider, 30);
     await save();
     expect(api.settingsUpdates).toEqual([{ [field]: 30 }]);
+  });
+});
+
+describe("Card blur", () => {
+  test("is left off the Card entirely at 0 so it creates no stacking context", async () => {
+    await openSettings({ settings: { cardBlur: 0 } });
+    expect(screen.getByRole("main").style.backdropFilter).toBe("");
+  });
+
+  test("is applied to the Card when above 0", async () => {
+    await openSettings({ settings: { cardBlur: 40 } });
+    expect(screen.getByRole("main").style.backdropFilter).not.toBe("");
   });
 });

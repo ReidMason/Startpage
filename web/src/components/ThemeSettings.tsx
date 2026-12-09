@@ -1,7 +1,7 @@
 import { Icon } from "@iconify/react";
 
 import type { Settings, Theme } from "@/api";
-import { maxCardBlur, maxCardOpacity } from "@/lib/settings";
+import { PercentSlider } from "@/components/PercentSlider";
 import { resolveTheme, themeLabel, themeVariables } from "@/lib/theme";
 
 type Props = {
@@ -42,34 +42,8 @@ export function ThemeSettings({ draft, themes, onChange }: Props) {
           </label>
         ))}
       </div>
-      <label className="block text-sm font-semibold">
-        <span className="flex justify-between">
-          Card opacity
-          <span className="font-normal text-muted-foreground">{draft.cardOpacity}%</span>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={maxCardOpacity}
-          value={draft.cardOpacity}
-          onChange={(e) => onChange({ ...draft, cardOpacity: Number(e.target.value) })}
-          className="mt-2 block w-full accent-primary"
-        />
-      </label>
-      <label className="block text-sm font-semibold">
-        <span className="flex justify-between">
-          Card blur
-          <span className="font-normal text-muted-foreground">{draft.cardBlur}%</span>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={maxCardBlur}
-          value={draft.cardBlur}
-          onChange={(e) => onChange({ ...draft, cardBlur: Number(e.target.value) })}
-          className="mt-2 block w-full accent-primary"
-        />
-      </label>
+      <PercentSlider label="Card opacity" value={draft.cardOpacity} onChange={(cardOpacity) => onChange({ ...draft, cardOpacity })} />
+      <PercentSlider label="Card blur" value={draft.cardBlur} onChange={(cardBlur) => onChange({ ...draft, cardBlur })} />
     </div>
   );
 }
