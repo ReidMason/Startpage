@@ -249,7 +249,6 @@ export function App() {
         <SettingsDrawer
           draft={draft}
           themes={themes ?? []}
-          dirty={dirty}
           changes={changes}
           saving={saveSettings.isPending}
           error={saveSettings.isError}

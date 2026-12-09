@@ -1,13 +1,7 @@
 import { expect, test } from "vitest";
 
 import type { FakeApiOptions } from "@/test/fakeApi";
-import { openSettings } from "@/test/renderApp";
-
-async function openBackground(options?: FakeApiOptions) {
-  const app = await openSettings(options);
-  await app.openSection("Background");
-  return app;
-}
+import { openBackground } from "@/test/renderApp";
 
 const threeImages: FakeApiOptions = { settings: { backgroundImageId: 7 }, backgroundImageIds: [9, 8, 7] };
 
@@ -30,15 +24,14 @@ test("there is no row when the current image is the only one kept", async () => 
 });
 
 test("selecting a previous image makes it current and Save sends it", async () => {
-  const { api, user, drawer } = await openBackground(threeImages);
+  const { api, user, drawer, save } = await openBackground(threeImages);
   await user.click(drawer.getByRole("button", { name: "Previous images (2)" }));
 
   await user.click(drawer.getByRole("button", { name: "Use image 1" }));
 
   expect(drawer.getByRole("img", { name: "Current Background image" })).toHaveAttribute("src", "/api/background-images/9");
   expect(drawer.getByRole("button", { name: "Previous images (2)" })).toBeVisible();
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ backgroundImageId: 9, backgroundEnabled: true }]);
 });
 

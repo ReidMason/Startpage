@@ -5,20 +5,19 @@ import { openSettings } from "@/test/renderApp";
 const address = { name: "Search engine address" };
 
 test("choosing a preset Search engine hides the address field", async () => {
-  const { api, user, drawer } = await openSettings({ settings: { searchEngine: "https://example.com/?q=" } });
+  const { api, user, drawer, save } = await openSettings({ settings: { searchEngine: "https://example.com/?q=" } });
 
   await user.click(drawer.getByRole("button", { name: "DuckDuckGo" }));
 
   expect(drawer.getByRole("button", { name: "DuckDuckGo" })).toHaveAttribute("aria-pressed", "true");
   expect(drawer.getByRole("button", { name: "Custom" })).toHaveAttribute("aria-pressed", "false");
   expect(drawer.queryByRole("textbox", address)).not.toBeInTheDocument();
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ searchEngine: "https://duckduckgo.com/?q=" }]);
 });
 
 test("choosing Custom reveals the address field and its validation error", async () => {
-  const { api, user, drawer } = await openSettings();
+  const { api, user, drawer, save } = await openSettings();
   expect(drawer.queryByRole("textbox", address)).not.toBeInTheDocument();
 
   await user.click(drawer.getByRole("button", { name: "Custom" }));
@@ -32,8 +31,7 @@ test("choosing Custom reveals the address field and its validation error", async
 
   await user.clear(drawer.getByRole("textbox", address));
   await user.type(drawer.getByRole("textbox", address), "https://example.com/?q=");
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ searchEngine: "https://example.com/?q=" }]);
 });
 
@@ -53,4 +51,15 @@ test("Discard returns to the saved preset Search engine", async () => {
 
   expect(drawer.getByRole("button", { name: "Google" })).toHaveAttribute("aria-pressed", "true");
   expect(drawer.queryByRole("textbox", address)).not.toBeInTheDocument();
+});
+
+test("Custom stays selected across Settings sections while the address still matches a preset", async () => {
+  const { user, drawer, openSection } = await openSettings();
+
+  await user.click(drawer.getByRole("button", { name: "Custom" }));
+  await openSection("Greeting");
+  await openSection("Search");
+
+  expect(drawer.getByRole("button", { name: "Custom" })).toHaveAttribute("aria-pressed", "true");
+  expect(drawer.getByRole("textbox", address)).toBeVisible();
 });

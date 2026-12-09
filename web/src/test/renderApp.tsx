@@ -24,5 +24,15 @@ export async function openSettings(options?: FakeApiOptions) {
   const drawer = within(screen.getByRole("complementary", { name: "Settings" }));
   await drawer.findByRole("textbox", { name: "Search placeholder" });
   const openSection = (name: string) => app.user.click(drawer.getByRole("button", { name }));
-  return { ...app, drawer, openSection };
+  const save = async () => {
+    await app.user.click(drawer.getByRole("button", { name: "Save" }));
+    await drawer.findByRole("button", { name: "Close" });
+  };
+  return { ...app, drawer, openSection, save };
+}
+
+export async function openBackground(options?: FakeApiOptions) {
+  const app = await openSettings(options);
+  await app.openSection("Background");
+  return app;
 }

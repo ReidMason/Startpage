@@ -1,6 +1,6 @@
 import type { Settings } from "@/api";
-import { Dependent } from "@/components/ui/dependent";
-import { Switch } from "@/components/ui/switch";
+import { Dependent } from "@/components/Dependent";
+import { Switch } from "@/components/Switch";
 
 type Props = {
   draft: Settings;

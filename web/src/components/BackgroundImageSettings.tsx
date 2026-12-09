@@ -2,8 +2,8 @@ import { Icon } from "@iconify/react";
 import { useState } from "react";
 
 import type { BackgroundImage, Settings } from "@/api";
-import { Dependent } from "@/components/ui/dependent";
-import { Switch } from "@/components/ui/switch";
+import { Dependent } from "@/components/Dependent";
+import { Switch } from "@/components/Switch";
 import { acceptedImageTypes, backgroundImageUrl, backgroundThumbnailUrl } from "@/lib/backgroundImage";
 import { maxBackgroundBlur, withSelectedImage } from "@/lib/settings";
 
@@ -38,7 +38,7 @@ function DeleteImageButton({ label, disabled, onDelete }: { label: string; disab
         if (confirming) onDelete();
       }}
       onBlur={() => setConfirming(false)}
-      className="absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background text-sm text-muted-foreground hover:text-destructive data-[confirming=true]:px-2 data-[confirming=true]:text-xs data-[confirming=true]:font-semibold data-[confirming=true]:text-destructive"
+      className="absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background text-sm text-muted-foreground hover:text-destructive data-[confirming=true]:h-auto data-[confirming=true]:min-h-5 data-[confirming=true]:rounded-lg data-[confirming=true]:px-2 data-[confirming=true]:py-0.5 data-[confirming=true]:text-xs data-[confirming=true]:font-semibold data-[confirming=true]:text-destructive"
       data-confirming={confirming}
     >
       {confirming ? "Delete permanently?" : <span aria-hidden>&times;</span>}

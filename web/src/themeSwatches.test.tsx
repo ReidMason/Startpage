@@ -5,7 +5,7 @@ import { openSettings } from "@/test/renderApp";
 const appliedBackground = () => document.documentElement.style.getPropertyValue("--background");
 
 test("choosing a Theme swatch previews it live and saves it", async () => {
-  const { api, user, drawer, openSection } = await openSettings({ themeNames: ["light", "dark", "tokyo-night"] });
+  const { api, user, drawer, openSection, save } = await openSettings({ themeNames: ["light", "dark", "tokyo-night"] });
   await openSection("Theme");
   expect(drawer.getByRole("radio", { name: "System" })).toBeChecked();
 
@@ -14,13 +14,12 @@ test("choosing a Theme swatch previews it live and saves it", async () => {
   expect(drawer.getByRole("radio", { name: "Tokyo Night" })).toBeChecked();
   expect(drawer.getByRole("radio", { name: "System" })).not.toBeChecked();
   expect(appliedBackground()).toBe(api.themes[2].background);
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ themeId: 3 }]);
 });
 
 test("choosing System goes back to following the browser", async () => {
-  const { api, user, drawer, openSection } = await openSettings({ settings: { themeId: 2 } });
+  const { api, user, drawer, openSection, save } = await openSettings({ settings: { themeId: 2 } });
   await openSection("Theme");
   expect(drawer.getByRole("radio", { name: "Dark" })).toBeChecked();
 
@@ -28,8 +27,7 @@ test("choosing System goes back to following the browser", async () => {
 
   expect(drawer.getByRole("radio", { name: "System" })).toBeChecked();
   expect(appliedBackground()).toBe(api.themes[0].background);
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ themeId: null }]);
 });
 

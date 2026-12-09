@@ -11,7 +11,6 @@ import { isValidSearchEngine } from "@/lib/settings";
 type Props = {
   draft: Settings | undefined;
   themes: Theme[];
-  dirty: boolean;
   changes: SettingsUpdate;
   saving: boolean;
   error: boolean;
@@ -22,11 +21,21 @@ type Props = {
   onClose: () => void;
 };
 
+type SectionProps = Pick<Props, "themes" | "saving" | "imageControls" | "onChange"> & {
+  draft: Settings;
+  customAddress: string | undefined;
+  onCustomAddressChange: (address: string | undefined) => void;
+};
+
 const sections = [
-  { name: "Search", icon: "lucide:search" },
-  { name: "Theme", icon: "lucide:palette" },
-  { name: "Background", icon: "lucide:image" },
-  { name: "Greeting", icon: "lucide:smile" },
+  { name: "Search", icon: "lucide:search", content: (props: SectionProps) => <SearchSettings {...props} /> },
+  { name: "Theme", icon: "lucide:palette", content: (props: SectionProps) => <ThemeSettings {...props} /> },
+  {
+    name: "Background",
+    icon: "lucide:image",
+    content: ({ imageControls, ...props }: SectionProps) => <BackgroundImageSettings {...imageControls} {...props} />,
+  },
+  { name: "Greeting", icon: "lucide:smile", content: (props: SectionProps) => <GreetingSettings {...props} /> },
 ] as const;
 
 type SectionName = (typeof sections)[number]["name"];
@@ -43,17 +52,18 @@ const sectionOf: Record<keyof Settings, SectionName> = {
   detailedWeather: "Greeting",
 };
 
-export function SettingsDrawer({ draft, themes, dirty, changes, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
+export function SettingsDrawer({ draft, themes, changes, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
+  const dirty = Object.keys(changes).length > 0;
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
-  const invalid = draft && !isValidSearchEngine(draft.searchEngine) ? ({ setting: "searchEngine", label: "Search engine address" } as const) : undefined;
-  const invalidSection = invalid && sectionOf[invalid.setting];
+  const invalidSection = draft && !isValidSearchEngine(draft.searchEngine) ? sectionOf.searchEngine : undefined;
   const changingImages = imageControls.uploading || imageControls.deleting;
   const [openSection, setOpenSection] = useState<SectionName>("Search");
-  const changed = new Set((Object.keys(changes) as (keyof Settings)[]).map((setting) => sectionOf[setting]));
-  const changedNames = sections.map(({ name }) => name).filter((name) => changed.has(name));
+  const [customAddress, setCustomAddress] = useState<string>();
+  const changedSections = new Set((Object.keys(changes) as (keyof Settings)[]).map((setting) => sectionOf[setting]));
+  const changedNames = sections.map(({ name }) => name).filter((name) => changedSections.has(name));
   const describe = (name: SectionName) => {
-    if (name === invalidSection) return changed.has(name) ? "Invalid value, unsaved changes" : "Invalid value";
-    return changed.has(name) ? "Unsaved changes" : undefined;
+    if (name === invalidSection) return changedSections.has(name) ? "Invalid value, unsaved changes" : "Invalid value";
+    return changedSections.has(name) ? "Unsaved changes" : undefined;
   };
 
   return (
@@ -71,16 +81,12 @@ export function SettingsDrawer({ draft, themes, dirty, changes, saving, error, i
             >
               <Icon icon={icon} aria-hidden className="size-5" />
               {name}
-              {name === invalidSection ? (
-                <span
-                  aria-hidden
-                  className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-background font-bold text-destructive"
-                >
-                  !
-                </span>
-              ) : (
-                changed.has(name) && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-current" />
-              )}
+              <span aria-hidden className="absolute top-1 right-1 flex h-4 items-center gap-0.5">
+                {changedSections.has(name) && <span data-testid="unsaved-dot" className="mx-1 size-2 rounded-full bg-current" />}
+                {name === invalidSection && (
+                  <span className="flex size-4 items-center justify-center rounded-full bg-background font-bold text-destructive">!</span>
+                )}
+              </span>
             </button>
           ))}
         </nav>
@@ -88,19 +94,17 @@ export function SettingsDrawer({ draft, themes, dirty, changes, saving, error, i
           <h2 id="settings-section-name" className="text-lg font-semibold">
             {openSection}
           </h2>
-          {draft && openSection === "Search" && <SearchSettings draft={draft} onChange={onChange} />}
-          {draft && openSection === "Theme" && <ThemeSettings draft={draft} themes={themes} onChange={onChange} />}
-          {draft && openSection === "Background" && (
-            <BackgroundImageSettings {...imageControls} draft={draft} saving={saving} onChange={onChange} />
-          )}
-          {draft && openSection === "Greeting" && <GreetingSettings draft={draft} onChange={onChange} />}
+          {draft &&
+            sections
+              .find(({ name }) => name === openSection)
+              ?.content({ draft, themes, saving, imageControls, onChange, customAddress, onCustomAddressChange: setCustomAddress })}
         </section>
       </div>
       <div className="space-y-2 border-t border-border p-4">
         {changedNames.length > 0 && <p className="text-sm text-muted-foreground">Unsaved changes in {changedNames.join(", ")}</p>}
-        {invalid && (
+        {invalidSection && (
           <p id="settings-invalid" className="text-sm text-destructive">
-            Invalid {invalid.label} in {invalidSection}
+            Invalid Search engine address in {invalidSection}
           </p>
         )}
         {error && <p className="text-sm text-destructive">Could not save. Try again.</p>}
@@ -108,8 +112,8 @@ export function SettingsDrawer({ draft, themes, dirty, changes, saving, error, i
           <button
             type="button"
             onClick={onSave}
-            aria-describedby={invalid && "settings-invalid"}
-            disabled={!dirty || !!invalid || saving || changingImages}
+            aria-describedby={invalidSection && "settings-invalid"}
+            disabled={!dirty || !!invalidSection || saving || changingImages}
             className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             Save

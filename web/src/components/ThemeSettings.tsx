@@ -11,13 +11,13 @@ type Props = {
 
 export function ThemeSettings({ draft, themes, onChange }: Props) {
   const tiles = [
-    { id: null, label: "System", light: resolveTheme(themes, null, false), dark: resolveTheme(themes, null, true) },
-    ...themes.map((theme) => ({ id: theme.id, label: themeLabel(theme.name), light: theme, dark: undefined })),
+    { id: null, label: "System", theme: resolveTheme(themes, null, false), darkHalf: resolveTheme(themes, null, true) },
+    ...themes.map((theme) => ({ id: theme.id, label: themeLabel(theme.name), theme, darkHalf: undefined })),
   ];
 
   return (
     <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3">
-      {tiles.map(({ id, label, light, dark }) => (
+      {tiles.map(({ id, label, theme, darkHalf }) => (
         <label key={label} className="relative cursor-pointer text-center text-sm">
           <input
             type="radio"
@@ -30,11 +30,11 @@ export function ThemeSettings({ draft, themes, onChange }: Props) {
             aria-hidden
             className="relative block aspect-4/3 overflow-hidden rounded-lg border border-border peer-checked:ring-2 peer-checked:ring-primary peer-checked:ring-offset-2 peer-checked:ring-offset-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-foreground"
           >
-            <Skeleton theme={light} />
-            {dark && <Skeleton theme={dark} className="[clip-path:inset(0_0_0_50%)]" />}
+            <ThemePreview theme={theme} />
+            {darkHalf && <ThemePreview theme={darkHalf} className="[clip-path:inset(0_0_0_50%)]" />}
           </span>
           <span className="mt-2 block">{label}</span>
-          <span className="absolute top-1 right-1 hidden rounded-full bg-primary p-0.5 text-primary-foreground peer-checked:block">
+          <span className="absolute top-1 right-1 hidden rounded-full bg-primary p-0.5 text-primary-foreground ring-1 ring-primary-foreground peer-checked:block">
             <Icon icon="lucide:check" aria-hidden className="size-3" />
           </span>
         </label>
@@ -43,7 +43,7 @@ export function ThemeSettings({ draft, themes, onChange }: Props) {
   );
 }
 
-function Skeleton({ theme, className = "" }: { theme: Theme | undefined; className?: string }) {
+function ThemePreview({ theme, className = "" }: { theme: Theme | undefined; className?: string }) {
   return (
     <span
       style={theme && themeVariables(theme)}

@@ -35,7 +35,7 @@ test("Detailed weather is disabled while weather is off", async () => {
 });
 
 test("switches toggle by label click, Space and Enter", async () => {
-  const { api, user, drawer, openSection } = await openSettings();
+  const { api, user, drawer, openSection, save } = await openSettings();
 
   await openSection("Greeting");
   const name = drawer.getByRole("switch", { name: "Show name in greeting" });
@@ -48,7 +48,6 @@ test("switches toggle by label click, Space and Enter", async () => {
   await user.keyboard("{Enter}");
   expect(name).toBeChecked();
 
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ showNameInGreeting: true }]);
 });

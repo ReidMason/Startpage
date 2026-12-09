@@ -1,16 +1,9 @@
 import { fireEvent, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { openSettings } from "@/test/renderApp";
-import type { FakeApiOptions } from "@/test/fakeApi";
+import { openBackground } from "@/test/renderApp";
 
 const png = (name = "hill.png") => new File(["x"], name, { type: "image/png" });
-
-async function openBackground(options?: FakeApiOptions) {
-  const app = await openSettings(options);
-  await app.openSection("Background");
-  return app;
-}
 
 const currentImage = (drawer: Awaited<ReturnType<typeof openBackground>>["drawer"]) =>
   drawer.queryByRole("img", { name: "Current Background image" });

@@ -1,3 +1,4 @@
+import { within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { openSettings } from "@/test/renderApp";
@@ -38,12 +39,11 @@ test("the footer names the Settings sections with unsaved changes until Discard"
 });
 
 test("Save clears the unsaved markers", async () => {
-  const { user, drawer, openSection } = await openSettings();
+  const { user, drawer, openSection, save } = await openSettings();
 
   await openSection("Greeting");
   await user.click(drawer.getByRole("switch", { name: "Show weather" }));
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
 
   expect(drawer.queryByText(/Unsaved changes in/)).not.toBeInTheDocument();
   expect(drawer.getByRole("button", { name: "Greeting" })).not.toHaveAccessibleDescription();
@@ -58,6 +58,8 @@ test("an invalid value marks its Settings section and is named above the disable
   await openSection("Greeting");
 
   expect(search).toHaveAccessibleDescription("Invalid value, unsaved changes");
+  expect(within(search).getByText("!")).toBeVisible();
+  expect(within(search).getByTestId("unsaved-dot")).toBeVisible();
   expect(drawer.getByRole("button", { name: "Save" })).toBeDisabled();
   expect(drawer.getByRole("button", { name: "Save" })).toHaveAccessibleDescription("Invalid Search engine address in Search");
   expect(drawer.getByText("Invalid Search engine address in Search")).toBeVisible();

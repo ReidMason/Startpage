@@ -1,21 +1,20 @@
-import { useState } from "react";
-
 import type { Settings } from "@/api";
 import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
 type Props = {
   draft: Settings;
   onChange: (draft: Settings) => void;
+  customAddress: string | undefined;
+  onCustomAddressChange: (address: string | undefined) => void;
 };
 
-export function SearchSettings({ draft, onChange }: Props) {
+export function SearchSettings({ draft, onChange, customAddress, onCustomAddressChange }: Props) {
   const valid = isValidSearchEngine(draft.searchEngine);
   // Tied to an address so Discard, which changes it, also drops the Custom choice
-  const [customAddress, setCustomAddress] = useState<string>();
   const custom =
     draft.searchEngine === customAddress || !searchEnginePresets.some((preset) => preset.url === draft.searchEngine);
   const changeAddress = (searchEngine: string) => {
-    setCustomAddress(searchEngine);
+    onCustomAddressChange(searchEngine);
     onChange({ ...draft, searchEngine });
   };
   const pill =
@@ -33,7 +32,7 @@ export function SearchSettings({ draft, onChange }: Props) {
             type="button"
             aria-pressed={!custom && draft.searchEngine === preset.url}
             onClick={() => {
-              setCustomAddress(undefined);
+              onCustomAddressChange(undefined);
               onChange({ ...draft, searchEngine: preset.url });
             }}
             className={pill}
@@ -41,7 +40,7 @@ export function SearchSettings({ draft, onChange }: Props) {
             {preset.name}
           </button>
         ))}
-        <button type="button" aria-pressed={custom} onClick={() => setCustomAddress(draft.searchEngine)} className={pill}>
+        <button type="button" aria-pressed={custom} onClick={() => onCustomAddressChange(draft.searchEngine)} className={pill}>
           Custom
         </button>
       </div>

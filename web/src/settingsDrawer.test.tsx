@@ -72,15 +72,13 @@ test("Discard reverts the changes from every Settings section", async () => {
 });
 
 test("an uploaded Background image stays in the draft across Settings sections", async () => {
-  const { api, user, drawer, openSection } = await openSettings();
+  const { api, user, drawer, openSection, save } = await openSettings();
 
   await openSection("Background");
   await user.upload(drawer.getByLabelText("Background image"), new File(["x"], "hill.png", { type: "image/png" }));
   expect(await drawer.findByRole("img", { name: "Current Background image" })).toBeVisible();
   await openSection("Search");
-  await user.click(drawer.getByRole("button", { name: "Save" }));
-
-  await drawer.findByRole("button", { name: "Close" });
+  await save();
   expect(api.settingsUpdates).toEqual([{ backgroundImageId: 1, backgroundEnabled: true }]);
 });
 
