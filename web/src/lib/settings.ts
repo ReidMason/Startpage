@@ -21,7 +21,7 @@ export const defaultSearchPlaceholder = "Search...";
 export const maxSearchPlaceholderLength = 40;
 export const maxBackgroundBlur = 100;
 
-export function isValidSearchEngine(address: string): boolean {
+export function isValidHttpAddress(address: string): boolean {
   try {
     const { protocol, host } = new URL(address.trim());
     return (protocol === "http:" || protocol === "https:") && host !== "";
@@ -30,7 +30,7 @@ export function isValidSearchEngine(address: string): boolean {
   }
 }
 
-export const isValidCalendarLink = (address: string): boolean => address.trim() === "" || isValidSearchEngine(address);
+export const isValidCalendarLink = (address: string): boolean => address.trim() === "" || isValidHttpAddress(address);
 
 export function changedSettings(saved: Settings, draft: Settings): SettingsUpdate {
   const changes: SettingsUpdate = {};

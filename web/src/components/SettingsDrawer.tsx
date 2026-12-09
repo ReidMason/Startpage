@@ -6,7 +6,7 @@ import { BackgroundImageSettings, type ImageControls } from "@/components/Backgr
 import { GreetingSettings } from "@/components/GreetingSettings";
 import { SearchSettings } from "@/components/SearchSettings";
 import { ThemeSettings } from "@/components/ThemeSettings";
-import { isValidCalendarLink, isValidSearchEngine } from "@/lib/settings";
+import { isValidCalendarLink, isValidHttpAddress } from "@/lib/settings";
 
 type Props = {
   draft: Settings | undefined;
@@ -60,7 +60,7 @@ export function SettingsDrawer({ draft, themes, changes, saving, error, imageCon
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
   const invalid = draft
     ? [
-        { id: "settings-invalid-search", label: "Search engine address", section: sectionOf.searchEngine, invalid: !isValidSearchEngine(draft.searchEngine) },
+        { id: "settings-invalid-search", label: "Search engine address", section: sectionOf.searchEngine, invalid: !isValidHttpAddress(draft.searchEngine) },
         { id: "settings-invalid-calendar", label: "Calendar link address", section: sectionOf.calendarLink, invalid: !isValidCalendarLink(draft.calendarLink) },
       ].filter((entry) => entry.invalid)
     : [];

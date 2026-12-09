@@ -58,6 +58,7 @@ export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, c
     enabled: showName,
   });
   const [now, setNow] = useState(() => new Date());
+  const date = formatDate(now);
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(t);
@@ -108,7 +109,7 @@ export function Welcome({ editMode, searchEngine, searchPlaceholder, showName, c
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="mb-3 text-xl font-semibold">
-            {calendarLink && !editMode ? <a href={calendarLink}>{formatDate(now)}</a> : formatDate(now)}
+            {calendarLink && !editMode ? <a href={calendarLink}>{date}</a> : date}
           </div>
           <div className="text-4xl font-bold md:text-5xl">{showName && name ? `${greetingFor(now)}, ${name}` : greetingFor(now)}</div>
         </div>

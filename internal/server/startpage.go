@@ -140,7 +140,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	}
 	if in.SearchEngine != nil {
 		address := strings.TrimSpace(*in.SearchEngine)
-		if !validSearchEngine(address) {
+		if !validHTTPAddress(address) {
 			http.Error(w, "searchEngine must be an http or https URL", http.StatusBadRequest)
 			return
 		}
@@ -148,7 +148,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	}
 	if in.CalendarLink != nil {
 		address := strings.TrimSpace(*in.CalendarLink)
-		if address != "" && !validSearchEngine(address) {
+		if address != "" && !validHTTPAddress(address) {
 			http.Error(w, "calendarLink must be empty or an http or https URL", http.StatusBadRequest)
 			return
 		}
@@ -252,7 +252,7 @@ func nullableID(id pgtype.Int8) *int64 {
 	return &id.Int64
 }
 
-func validSearchEngine(address string) bool {
+func validHTTPAddress(address string) bool {
 	u, err := url.Parse(address)
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }

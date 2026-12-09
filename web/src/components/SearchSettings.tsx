@@ -1,6 +1,6 @@
 import type { Settings } from "@/api";
 import { addressInput, pill } from "@/components/pill";
-import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
+import { defaultSearchPlaceholder, isValidHttpAddress, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
 type Props = {
   draft: Settings;
@@ -10,7 +10,7 @@ type Props = {
 };
 
 export function SearchSettings({ draft, onChange, customAddress, onCustomAddressChange }: Props) {
-  const valid = isValidSearchEngine(draft.searchEngine);
+  const valid = isValidHttpAddress(draft.searchEngine);
   // Tied to an address so Discard, which changes it, also drops the Custom choice
   const custom =
     draft.searchEngine === customAddress || !searchEnginePresets.some((preset) => preset.url === draft.searchEngine);
@@ -68,7 +68,7 @@ export function SearchSettings({ draft, onChange, customAddress, onCustomAddress
         maxLength={maxSearchPlaceholderLength}
         onChange={(e) => onChange({ ...draft, searchPlaceholder: e.target.value })}
         autoComplete="off"
-        className={addressInput}
+        className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
       />
     </div>
   );

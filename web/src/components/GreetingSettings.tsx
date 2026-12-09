@@ -16,8 +16,8 @@ export function GreetingSettings({ draft, onChange, customCalendarLink, onCustom
   const valid = isValidCalendarLink(link);
   // Tied to an address so Discard, which changes it, also drops the Custom choice
   const custom = link === customCalendarLink || (link !== "" && !calendarLinkPresets.some((preset) => preset.url === link));
-  const choose = (calendarLink: string) => {
-    onCustomCalendarLinkChange(undefined);
+  const choose = (calendarLink: string, isCustom = false) => {
+    onCustomCalendarLinkChange(isCustom ? calendarLink : undefined);
     onChange({ ...draft, calendarLink });
   };
 
@@ -61,7 +61,7 @@ export function GreetingSettings({ draft, onChange, customCalendarLink, onCustom
               {preset.name}
             </button>
           ))}
-          <button type="button" aria-pressed={custom} onClick={() => onCustomCalendarLinkChange(link)} className={pill}>
+          <button type="button" aria-pressed={custom} onClick={() => choose("", true)} className={pill}>
             Custom
           </button>
         </div>
@@ -72,9 +72,7 @@ export function GreetingSettings({ draft, onChange, customCalendarLink, onCustom
               aria-label="Calendar link address"
               value={link}
               onChange={(e) => {
-                const calendarLink = e.target.value.trim();
-                onCustomCalendarLinkChange(calendarLink);
-                onChange({ ...draft, calendarLink });
+                choose(e.target.value, true);
               }}
               aria-invalid={!valid}
               autoComplete="off"
