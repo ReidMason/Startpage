@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { openSettings } from "@/test/renderApp";
 
+const appliedCard = () => document.documentElement.style.getPropertyValue("--card");
 const appliedBackground = () => document.documentElement.style.getPropertyValue("--background");
 
 test("choosing a Theme swatch previews it live and saves it", async () => {
@@ -14,6 +15,7 @@ test("choosing a Theme swatch previews it live and saves it", async () => {
   expect(drawer.getByRole("radio", { name: "Tokyo Night" })).toBeChecked();
   expect(drawer.getByRole("radio", { name: "System" })).not.toBeChecked();
   expect(appliedBackground()).toBe(api.themes[2].background);
+  expect(appliedCard()).toBe(api.themes[2].card);
   await save();
   expect(api.settingsUpdates).toEqual([{ themeId: 3 }]);
 });

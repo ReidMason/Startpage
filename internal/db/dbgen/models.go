@@ -58,6 +58,8 @@ type Setting struct {
 	BackgroundImageID  pgtype.Int8
 	BackgroundEnabled  bool
 	BackgroundBlur     int32
+	CardOpacity        int32
+	CardBlur           int32
 }
 
 type Theme struct {
