@@ -32,6 +32,7 @@ type settingsJSON struct {
 	SearchEngine       string `json:"searchEngine"`
 	ShowNameInGreeting bool   `json:"showNameInGreeting"`
 	SearchPlaceholder  string `json:"searchPlaceholder"`
+	CalendarLink       string `json:"calendarLink"`
 	ThemeID            *int64 `json:"themeId"`
 	ShowWeather        bool   `json:"showWeather"`
 	DetailedWeather    bool   `json:"detailedWeather"`

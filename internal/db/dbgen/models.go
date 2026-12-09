@@ -58,6 +58,7 @@ type Setting struct {
 	BackgroundImageID  pgtype.Int8
 	BackgroundEnabled  bool
 	BackgroundBlur     int32
+	CalendarLink       string
 }
 
 type Theme struct {

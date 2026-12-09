@@ -36,6 +36,7 @@ const defaultSettings: Settings = {
   searchEngine: defaultSearchEngine,
   searchPlaceholder: defaultSearchPlaceholder,
   showNameInGreeting: false,
+  calendarLink: "",
   themeId: null,
   showWeather: false,
   detailedWeather: false,

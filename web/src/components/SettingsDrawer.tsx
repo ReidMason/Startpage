@@ -6,7 +6,7 @@ import { BackgroundImageSettings, type ImageControls } from "@/components/Backgr
 import { GreetingSettings } from "@/components/GreetingSettings";
 import { SearchSettings } from "@/components/SearchSettings";
 import { ThemeSettings } from "@/components/ThemeSettings";
-import { isValidSearchEngine } from "@/lib/settings";
+import { isValidCalendarLink, isValidSearchEngine } from "@/lib/settings";
 
 type Props = {
   draft: Settings | undefined;
@@ -25,6 +25,8 @@ type SectionProps = Pick<Props, "themes" | "saving" | "imageControls" | "onChang
   draft: Settings;
   customAddress: string | undefined;
   onCustomAddressChange: (address: string | undefined) => void;
+  customCalendarLink: string | undefined;
+  onCustomCalendarLinkChange: (address: string | undefined) => void;
 };
 
 const sections = [
@@ -48,6 +50,7 @@ const sectionOf: Record<keyof Settings, SectionName> = {
   backgroundEnabled: "Background",
   backgroundBlur: "Background",
   showNameInGreeting: "Greeting",
+  calendarLink: "Greeting",
   showWeather: "Greeting",
   detailedWeather: "Greeting",
 };
@@ -55,14 +58,21 @@ const sectionOf: Record<keyof Settings, SectionName> = {
 export function SettingsDrawer({ draft, themes, changes, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
   const dirty = Object.keys(changes).length > 0;
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
-  const invalidSection = draft && !isValidSearchEngine(draft.searchEngine) ? sectionOf.searchEngine : undefined;
+  const invalid = draft
+    ? [
+        { id: "settings-invalid-search", label: "Search engine address", section: sectionOf.searchEngine, invalid: !isValidSearchEngine(draft.searchEngine) },
+        { id: "settings-invalid-calendar", label: "Calendar link address", section: sectionOf.calendarLink, invalid: !isValidCalendarLink(draft.calendarLink) },
+      ].filter((entry) => entry.invalid)
+    : [];
+  const invalidSections = new Set(invalid.map((entry) => entry.section));
   const changingImages = imageControls.uploading || imageControls.deleting;
   const [openSection, setOpenSection] = useState<SectionName>("Search");
   const [customAddress, setCustomAddress] = useState<string>();
+  const [customCalendarLink, setCustomCalendarLink] = useState<string>();
   const changedSections = new Set((Object.keys(changes) as (keyof Settings)[]).map((setting) => sectionOf[setting]));
   const changedNames = sections.map(({ name }) => name).filter((name) => changedSections.has(name));
   const describe = (name: SectionName) => {
-    if (name === invalidSection) return changedSections.has(name) ? "Invalid value, unsaved changes" : "Invalid value";
+    if (invalidSections.has(name)) return changedSections.has(name) ? "Invalid value, unsaved changes" : "Invalid value";
     return changedSections.has(name) ? "Unsaved changes" : undefined;
   };
 
@@ -83,7 +93,7 @@ export function SettingsDrawer({ draft, themes, changes, saving, error, imageCon
               {name}
               <span aria-hidden className="absolute top-1 right-1 flex h-4 items-center gap-0.5">
                 {changedSections.has(name) && <span data-testid="unsaved-dot" className="mx-1 size-2 rounded-full bg-current" />}
-                {name === invalidSection && (
+                {invalidSections.has(name) && (
                   <span className="flex size-4 items-center justify-center rounded-full bg-background font-bold text-destructive">!</span>
                 )}
               </span>
@@ -97,23 +107,23 @@ export function SettingsDrawer({ draft, themes, changes, saving, error, imageCon
           {draft &&
             sections
               .find(({ name }) => name === openSection)
-              ?.content({ draft, themes, saving, imageControls, onChange, customAddress, onCustomAddressChange: setCustomAddress })}
+              ?.content({ draft, themes, saving, imageControls, onChange, customAddress, onCustomAddressChange: setCustomAddress, customCalendarLink, onCustomCalendarLinkChange: setCustomCalendarLink })}
         </section>
       </div>
       <div className="space-y-2 border-t border-border p-4">
         {changedNames.length > 0 && <p className="text-sm text-muted-foreground">Unsaved changes in {changedNames.join(", ")}</p>}
-        {invalidSection && (
-          <p id="settings-invalid" className="text-sm text-destructive">
-            Invalid Search engine address in {invalidSection}
+        {invalid.map(({ id, label, section }) => (
+          <p key={id} id={id} className="text-sm text-destructive">
+            Invalid {label} in {section}
           </p>
-        )}
+        ))}
         {error && <p className="text-sm text-destructive">Could not save. Try again.</p>}
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onSave}
-            aria-describedby={invalidSection && "settings-invalid"}
-            disabled={!dirty || !!invalidSection || saving || changingImages}
+            aria-describedby={invalid.map(({ id }) => id).join(" ") || undefined}
+            disabled={!dirty || invalid.length > 0 || saving || changingImages}
             className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             Save

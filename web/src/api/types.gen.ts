@@ -77,6 +77,10 @@ export type Settings = {
      */
     searchPlaceholder: string;
     /**
+     * Address the greeting date links to; empty means None, the default
+     */
+    calendarLink: string;
+    /**
      * The chosen Theme; null means System. Also null while the chosen Theme is removed.
      */
     themeId: number | null;
@@ -109,6 +113,10 @@ export type SettingsUpdate = {
      * Trimmed; an empty value resets to "Search..."
      */
     searchPlaceholder?: string;
+    /**
+     * Trimmed; must be empty (None) or an http or https URL
+     */
+    calendarLink?: string;
     /**
      * Must be an existing Theme; null returns to System
      */
