@@ -1,5 +1,6 @@
 import type { Settings } from "@/api";
-import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
+import { addressInput, pill } from "@/components/pill";
+import { defaultSearchPlaceholder, isValidHttpAddress, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
 
 type Props = {
   draft: Settings;
@@ -9,7 +10,7 @@ type Props = {
 };
 
 export function SearchSettings({ draft, onChange, customAddress, onCustomAddressChange }: Props) {
-  const valid = isValidSearchEngine(draft.searchEngine);
+  const valid = isValidHttpAddress(draft.searchEngine);
   // Tied to an address so Discard, which changes it, also drops the Custom choice
   const custom =
     draft.searchEngine === customAddress || !searchEnginePresets.some((preset) => preset.url === draft.searchEngine);
@@ -17,8 +18,6 @@ export function SearchSettings({ draft, onChange, customAddress, onCustomAddress
     onCustomAddressChange(searchEngine);
     onChange({ ...draft, searchEngine });
   };
-  const pill =
-    "rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 
   return (
     <div className="space-y-2">
@@ -53,7 +52,7 @@ export function SearchSettings({ draft, onChange, customAddress, onCustomAddress
             onChange={(e) => changeAddress(e.target.value.trim())}
             aria-invalid={!valid}
             autoComplete="off"
-            className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+            className={addressInput}
           />
           {!valid && <p className="text-sm text-destructive">Enter a valid http or https address.</p>}
         </>

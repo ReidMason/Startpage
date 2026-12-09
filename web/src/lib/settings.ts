@@ -10,13 +10,20 @@ export const searchEnginePresets = [
   { name: "Kagi", url: "https://kagi.com/search?q=" },
 ] as const;
 
+export const calendarLinkPresets = [
+  { name: "Google", url: "https://calendar.google.com" },
+  { name: "Outlook", url: "https://outlook.live.com/calendar" },
+  { name: "iCloud", url: "https://www.icloud.com/calendar" },
+  { name: "Proton", url: "https://calendar.proton.me" },
+] as const;
+
 export const defaultSearchPlaceholder = "Search...";
 export const maxSearchPlaceholderLength = 40;
 export const maxPercent = 100;
 
 export const blurRadiusPx = (percent: number) => percent / 2;
 
-export function isValidSearchEngine(address: string): boolean {
+export function isValidHttpAddress(address: string): boolean {
   try {
     const { protocol, host } = new URL(address.trim());
     return (protocol === "http:" || protocol === "https:") && host !== "";
@@ -25,10 +32,13 @@ export function isValidSearchEngine(address: string): boolean {
   }
 }
 
+export const isValidCalendarLink = (address: string): boolean => address.trim() === "" || isValidHttpAddress(address);
+
 export function changedSettings(saved: Settings, draft: Settings): SettingsUpdate {
   const changes: SettingsUpdate = {};
   if (draft.searchEngine !== saved.searchEngine) changes.searchEngine = draft.searchEngine;
   if (draft.searchPlaceholder !== saved.searchPlaceholder) changes.searchPlaceholder = draft.searchPlaceholder;
+  if (draft.calendarLink !== saved.calendarLink) changes.calendarLink = draft.calendarLink;
   if (draft.showNameInGreeting !== saved.showNameInGreeting) changes.showNameInGreeting = draft.showNameInGreeting;
   if (draft.themeId !== saved.themeId) changes.themeId = draft.themeId;
   if (draft.showWeather !== saved.showWeather) changes.showWeather = draft.showWeather;

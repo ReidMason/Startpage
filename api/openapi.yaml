@@ -419,7 +419,7 @@ components:
           type: boolean
     Settings:
       type: object
-      required: [searchEngine, showNameInGreeting, searchPlaceholder, themeId, showWeather, detailedWeather, backgroundImageId, backgroundEnabled, backgroundBlur, cardOpacity, cardBlur]
+      required: [searchEngine, showNameInGreeting, searchPlaceholder, calendarLink, themeId, showWeather, detailedWeather, backgroundImageId, backgroundEnabled, backgroundBlur, cardOpacity, cardBlur]
       properties:
         searchEngine:
           type: string
@@ -429,6 +429,9 @@ components:
         searchPlaceholder:
           type: string
           description: Hint text in the empty search bar; defaults to "Search..."
+        calendarLink:
+          type: string
+          description: Address the greeting date links to; empty means None, the default
         themeId:
           type: integer
           format: int64
@@ -475,6 +478,9 @@ components:
           type: string
           maxLength: 40
           description: Trimmed; an empty value resets to "Search..."
+        calendarLink:
+          type: string
+          description: Trimmed; must be empty (None) or an http or https URL
         themeId:
           type: integer
           format: int64

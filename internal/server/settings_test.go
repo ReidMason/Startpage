@@ -175,3 +175,64 @@ func TestDetailedWeatherIsOffByDefaultAndUpdatesOnItsOwn(t *testing.T) {
 		t.Errorf("after turning off: %+v", s)
 	}
 }
+
+func TestCalendarLinkDefaultsToNoneAndCanBeSetAndCleared(t *testing.T) {
+	b, _ := signedIn(t)
+	if s := b.startpage().Settings; s.CalendarLink != "" {
+		t.Errorf("new user: %+v, want no calendar link", s)
+	}
+
+	if status := b.patchSettings(map[string]any{"calendarLink": "  https://calendar.proton.me  "}); status != http.StatusNoContent {
+		t.Fatalf("status %d, want 204", status)
+	}
+	if s := b.startpage().Settings; s.CalendarLink != "https://calendar.proton.me" || s.SearchEngine != defaultEngine {
+		t.Errorf("after set: %+v", s)
+	}
+
+	b.patchSettings(map[string]any{"showNameInGreeting": true})
+	if s := b.startpage().Settings; s.CalendarLink != "https://calendar.proton.me" {
+		t.Errorf("unrelated update changed link: %+v", s)
+	}
+
+	if status := b.patchSettings(map[string]any{"calendarLink": ""}); status != http.StatusNoContent {
+		t.Fatalf("clear: status %d, want 204", status)
+	}
+	if s := b.startpage().Settings; s.CalendarLink != "" {
+		t.Errorf("after clearing: %+v", s)
+	}
+}
+
+func TestInvalidCalendarLinkIsRejectedAndChangesNothing(t *testing.T) {
+	b, _ := signedIn(t)
+	b.patchSettings(map[string]any{"calendarLink": "https://calendar.google.com"})
+
+	for name, body := range map[string]map[string]any{
+		"not a url":        {"calendarLink": "not a url"},
+		"ftp scheme":       {"calendarLink": "ftp://example.com"},
+		"no scheme":        {"calendarLink": "calendar.example.com"},
+		"javascript":       {"calendarLink": "javascript:alert(1)"},
+		"with other field": {"calendarLink": "nope", "showNameInGreeting": true},
+	} {
+		if status := b.patchSettings(body); status != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400", name, status)
+		}
+	}
+	if s := b.startpage().Settings; s.CalendarLink != "https://calendar.google.com" || s.ShowNameInGreeting {
+		t.Errorf("rejected updates changed settings: %+v", s)
+	}
+}
+
+func TestCalendarLinkIsIsolatedBetweenUsers(t *testing.T) {
+	ts, _, provider := startApp(t)
+	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
+	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
+
+	alice.patchSettings(map[string]any{"calendarLink": "https://calendar.google.com"})
+
+	if s := bob.startpage().Settings; s.CalendarLink != "" {
+		t.Errorf("bob sees alice's link: %+v", s)
+	}
+	if s := alice.startpage().Settings; s.CalendarLink != "https://calendar.google.com" {
+		t.Errorf("alice settings = %+v", s)
+	}
+}

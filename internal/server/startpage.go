@@ -44,6 +44,7 @@ type settingsResponse struct {
 	SearchEngine       string `json:"searchEngine"`
 	ShowNameInGreeting bool   `json:"showNameInGreeting"`
 	SearchPlaceholder  string `json:"searchPlaceholder"`
+	CalendarLink       string `json:"calendarLink"`
 	ThemeID            *int64 `json:"themeId"`
 	ShowWeather        bool   `json:"showWeather"`
 	DetailedWeather    bool   `json:"detailedWeather"`
@@ -120,6 +121,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		SearchEngine       *string    `json:"searchEngine"`
 		ShowNameInGreeting *bool      `json:"showNameInGreeting"`
 		SearchPlaceholder  *string    `json:"searchPlaceholder"`
+		CalendarLink       *string    `json:"calendarLink"`
 		ThemeID            optionalID `json:"themeId"`
 		ShowWeather        *bool      `json:"showWeather"`
 		DetailedWeather    *bool      `json:"detailedWeather"`
@@ -132,7 +134,7 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil && in.CardOpacity == nil && in.CardBlur == nil {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && in.CalendarLink == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil && in.CardOpacity == nil && in.CardBlur == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -142,11 +144,19 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 	}
 	if in.SearchEngine != nil {
 		address := strings.TrimSpace(*in.SearchEngine)
-		if !validSearchEngine(address) {
+		if !validHTTPAddress(address) {
 			http.Error(w, "searchEngine must be an http or https URL", http.StatusBadRequest)
 			return
 		}
 		params.SearchEngine = pgtype.Text{String: address, Valid: true}
+	}
+	if in.CalendarLink != nil {
+		address := strings.TrimSpace(*in.CalendarLink)
+		if address != "" && !validHTTPAddress(address) {
+			http.Error(w, "calendarLink must be empty or an http or https URL", http.StatusBadRequest)
+			return
+		}
+		params.CalendarLink = pgtype.Text{String: address, Valid: true}
 	}
 	if in.SearchPlaceholder != nil {
 		placeholder := strings.TrimSpace(*in.SearchPlaceholder)
@@ -262,7 +272,7 @@ func nullableID(id pgtype.Int8) *int64 {
 	return &id.Int64
 }
 
-func validSearchEngine(address string) bool {
+func validHTTPAddress(address string) bool {
 	u, err := url.Parse(address)
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
@@ -327,7 +337,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"groups": out, "backgroundImages": images, "settings": settingsResponse{
 		SearchEngine: settings.SearchEngine, ShowNameInGreeting: settings.ShowNameInGreeting,
-		SearchPlaceholder: settings.SearchPlaceholder, ThemeID: nullableID(settings.ThemeID),
+		SearchPlaceholder: settings.SearchPlaceholder, CalendarLink: settings.CalendarLink, ThemeID: nullableID(settings.ThemeID),
 		ShowWeather: settings.ShowWeather, DetailedWeather: settings.DetailedWeather,
 		BackgroundImageID: nullableID(settings.BackgroundImageID),
 		BackgroundEnabled: settings.BackgroundEnabled, BackgroundBlur: settings.BackgroundBlur,

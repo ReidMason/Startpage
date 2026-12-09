@@ -60,6 +60,7 @@ type Setting struct {
 	BackgroundBlur     int32
 	CardOpacity        int32
 	CardBlur           int32
+	CalendarLink       string
 }
 
 type Theme struct {
