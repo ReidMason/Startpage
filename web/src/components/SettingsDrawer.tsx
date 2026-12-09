@@ -1,12 +1,17 @@
-import type { Settings, Theme } from "@/api";
+import { Icon } from "@iconify/react";
+import { useState } from "react";
+
+import type { Settings, SettingsUpdate, Theme } from "@/api";
 import { BackgroundImageSettings, type ImageControls } from "@/components/BackgroundImageSettings";
-import { themeLabel } from "@/lib/theme";
-import { defaultSearchPlaceholder, isValidSearchEngine, maxSearchPlaceholderLength, searchEnginePresets } from "@/lib/settings";
+import { GreetingSettings } from "@/components/GreetingSettings";
+import { SearchSettings } from "@/components/SearchSettings";
+import { ThemeSettings } from "@/components/ThemeSettings";
+import { isValidSearchEngine } from "@/lib/settings";
 
 type Props = {
   draft: Settings | undefined;
   themes: Theme[];
-  dirty: boolean;
+  changes: SettingsUpdate;
   saving: boolean;
   error: boolean;
   imageControls: ImageControls;
@@ -16,130 +21,99 @@ type Props = {
   onClose: () => void;
 };
 
-type SwitchProps = {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
+type SectionProps = Pick<Props, "themes" | "saving" | "imageControls" | "onChange"> & {
+  draft: Settings;
+  customAddress: string | undefined;
+  onCustomAddressChange: (address: string | undefined) => void;
 };
 
-function SettingSwitch({ label, checked, disabled, onChange }: SwitchProps) {
-  return (
-    <label className="flex items-center justify-between gap-4 text-sm font-semibold has-disabled:opacity-40">
-      {label}
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-primary"
-      />
-    </label>
-  );
-}
+const sections = [
+  { name: "Search", icon: "lucide:search", content: (props: SectionProps) => <SearchSettings {...props} /> },
+  { name: "Theme", icon: "lucide:palette", content: (props: SectionProps) => <ThemeSettings {...props} /> },
+  {
+    name: "Background",
+    icon: "lucide:image",
+    content: ({ imageControls, ...props }: SectionProps) => <BackgroundImageSettings {...imageControls} {...props} />,
+  },
+  { name: "Greeting", icon: "lucide:smile", content: (props: SectionProps) => <GreetingSettings {...props} /> },
+] as const;
 
-export function SettingsDrawer({ draft, themes, dirty, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
+type SectionName = (typeof sections)[number]["name"];
+
+const sectionOf: Record<keyof Settings, SectionName> = {
+  searchEngine: "Search",
+  searchPlaceholder: "Search",
+  themeId: "Theme",
+  backgroundImageId: "Background",
+  backgroundEnabled: "Background",
+  backgroundBlur: "Background",
+  showNameInGreeting: "Greeting",
+  showWeather: "Greeting",
+  detailedWeather: "Greeting",
+};
+
+export function SettingsDrawer({ draft, themes, changes, saving, error, imageControls, onChange, onSave, onDiscard, onClose }: Props) {
+  const dirty = Object.keys(changes).length > 0;
   const secondary = dirty ? { label: "Discard", onClick: onDiscard } : { label: "Close", onClick: onClose };
-  const valid = !draft || isValidSearchEngine(draft.searchEngine);
+  const invalidSection = draft && !isValidSearchEngine(draft.searchEngine) ? sectionOf.searchEngine : undefined;
   const changingImages = imageControls.uploading || imageControls.deleting;
+  const [openSection, setOpenSection] = useState<SectionName>("Search");
+  const [customAddress, setCustomAddress] = useState<string>();
+  const changedSections = new Set((Object.keys(changes) as (keyof Settings)[]).map((setting) => sectionOf[setting]));
+  const changedNames = sections.map(({ name }) => name).filter((name) => changedSections.has(name));
+  const describe = (name: SectionName) => {
+    if (name === invalidSection) return changedSections.has(name) ? "Invalid value, unsaved changes" : "Invalid value";
+    return changedSections.has(name) ? "Unsaved changes" : undefined;
+  };
 
   return (
-    <aside
-      aria-label="Settings"
-      className="sticky top-0 flex h-screen w-80 shrink-0 flex-col overflow-y-auto bg-background"
-    >
-      <div className="flex-1 space-y-4 p-6 pb-20">
-        <h2 className="text-lg font-semibold">Settings</h2>
-        {draft && (
-          <section className="space-y-2">
-            <label htmlFor="search-engine" className="block text-sm font-semibold">
-              Search engine
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {searchEnginePresets.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  aria-pressed={draft.searchEngine === preset.url}
-                  onClick={() => onChange({ ...draft, searchEngine: preset.url })}
-                  className="rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                >
-                  {preset.name}
-                </button>
-              ))}
-            </div>
-            <input
-              id="search-engine"
-              type="text"
-              value={draft.searchEngine}
-              onChange={(e) => onChange({ ...draft, searchEngine: e.target.value.trim() })}
-              aria-invalid={!valid}
-              autoComplete="off"
-              className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
-            />
-            {!valid && <p className="text-sm text-destructive">Enter a valid http or https address.</p>}
-            <label htmlFor="search-placeholder" className="block pt-2 text-sm font-semibold">
-              Search placeholder
-            </label>
-            <input
-              id="search-placeholder"
-              type="text"
-              value={draft.searchPlaceholder}
-              placeholder={defaultSearchPlaceholder}
-              maxLength={maxSearchPlaceholderLength}
-              onChange={(e) => onChange({ ...draft, searchPlaceholder: e.target.value })}
-              autoComplete="off"
-              className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
-            />
-          </section>
-        )}
-        {draft && (
-          <label className="flex items-center justify-between gap-4 text-sm font-semibold">
-            Theme
-            <select
-              value={draft.themeId == null ? "" : String(draft.themeId)}
-              onChange={(e) => onChange({ ...draft, themeId: e.target.value === "" ? null : Number(e.target.value) })}
-              className="rounded-lg bg-secondary px-3 py-2 text-sm font-normal outline-none focus:ring-1 focus:ring-ring"
+    <aside aria-label="Settings" className="sticky top-0 flex h-screen w-100 shrink-0 flex-col bg-background">
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Settings sections" className="flex w-24 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border p-2">
+          {sections.map(({ name, icon }) => (
+            <button
+              key={name}
+              type="button"
+              aria-current={openSection === name}
+              aria-description={describe(name)}
+              onClick={() => setOpenSection(name)}
+              className="relative flex flex-col items-center gap-1 rounded-lg px-1 py-3 text-xs text-muted-foreground hover:text-foreground aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground"
             >
-              <option value="">System</option>
-              {themes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {themeLabel(t.name)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {draft && <BackgroundImageSettings {...imageControls} draft={draft} saving={saving} onChange={onChange} />}
-        {draft && (
-          <>
-            <SettingSwitch
-              label="Show name in greeting"
-              checked={draft.showNameInGreeting}
-              onChange={(showNameInGreeting) => onChange({ ...draft, showNameInGreeting })}
-            />
-            <SettingSwitch
-              label="Show weather"
-              checked={draft.showWeather}
-              onChange={(showWeather) => onChange({ ...draft, showWeather })}
-            />
-            <SettingSwitch
-              label="Detailed weather"
-              checked={draft.detailedWeather}
-              disabled={!draft.showWeather}
-              onChange={(detailedWeather) => onChange({ ...draft, detailedWeather })}
-            />
-          </>
-        )}
+              <Icon icon={icon} aria-hidden className="size-5" />
+              {name}
+              <span aria-hidden className="absolute top-1 right-1 flex h-4 items-center gap-0.5">
+                {changedSections.has(name) && <span data-testid="unsaved-dot" className="mx-1 size-2 rounded-full bg-current" />}
+                {name === invalidSection && (
+                  <span className="flex size-4 items-center justify-center rounded-full bg-background font-bold text-destructive">!</span>
+                )}
+              </span>
+            </button>
+          ))}
+        </nav>
+        <section aria-labelledby="settings-section-name" className="min-w-0 flex-1 space-y-4 overflow-y-auto p-6">
+          <h2 id="settings-section-name" className="text-lg font-semibold">
+            {openSection}
+          </h2>
+          {draft &&
+            sections
+              .find(({ name }) => name === openSection)
+              ?.content({ draft, themes, saving, imageControls, onChange, customAddress, onCustomAddressChange: setCustomAddress })}
+        </section>
       </div>
-      <div className="sticky bottom-0 space-y-2 bg-background p-4">
+      <div className="space-y-2 border-t border-border p-4">
+        {changedNames.length > 0 && <p className="text-sm text-muted-foreground">Unsaved changes in {changedNames.join(", ")}</p>}
+        {invalidSection && (
+          <p id="settings-invalid" className="text-sm text-destructive">
+            Invalid Search engine address in {invalidSection}
+          </p>
+        )}
         {error && <p className="text-sm text-destructive">Could not save. Try again.</p>}
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onSave}
-            disabled={!dirty || !valid || saving || changingImages}
+            aria-describedby={invalidSection && "settings-invalid"}
+            disabled={!dirty || !!invalidSection || saving || changingImages}
             className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           >
             Save
