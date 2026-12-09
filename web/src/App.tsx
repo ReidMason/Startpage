@@ -273,7 +273,10 @@ export function App() {
         />
       )}
       <div className="min-w-0 flex-1 px-8 py-[5%]">
-        <main className="mx-auto flex max-w-screen-2xl flex-col gap-8 rounded-2xl bg-card p-8 sm:p-16">
+        <main
+          style={{ backgroundColor: `color-mix(in srgb, var(--card) ${pageSettings?.cardOpacity ?? 100}%, transparent)` }}
+          className="mx-auto flex max-w-screen-2xl flex-col gap-8 rounded-2xl p-8 sm:p-16"
+        >
           <Welcome
             editMode={editMode}
             searchEngine={pageSettings?.searchEngine ?? defaultSearchEngine}

@@ -5,45 +5,68 @@ import (
 	"testing"
 )
 
-func TestBackgroundImageBlurDefaultsToNoneAndAcceptsZeroToHundred(t *testing.T) {
-	ts, _, provider := startApp(t)
-	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
-	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
-	if got := alice.startpage().Settings.BackgroundBlur; got != 0 {
-		t.Fatalf("new User backgroundBlur = %d, want 0", got)
-	}
+type percentSetting struct {
+	field string
+	want  int
+	get   func(settingsJSON) int
+}
 
-	for _, blur := range []int{100, 0, 40} {
-		if status := alice.patchSettings(map[string]any{"backgroundBlur": blur}); status != http.StatusNoContent {
-			t.Fatalf("save %d: status %d, want 204", blur, status)
-		}
-		if got := alice.startpage().Settings.BackgroundBlur; got != blur {
-			t.Errorf("backgroundBlur = %d, want %d", got, blur)
-		}
-	}
-	alice.patchSettings(map[string]any{"showNameInGreeting": true})
-	if got := alice.startpage().Settings.BackgroundBlur; got != 40 {
-		t.Errorf("another Setting changed backgroundBlur to %d", got)
-	}
-	if got := bob.startpage().Settings.BackgroundBlur; got != 0 {
-		t.Errorf("bob's backgroundBlur = %d, want 0", got)
+var percentSettings = []percentSetting{
+	{"backgroundBlur", 0, func(s settingsJSON) int { return s.BackgroundBlur }},
+	{"cardOpacity", 100, func(s settingsJSON) int { return s.CardOpacity }},
+}
+
+func TestPercentSettingsDefaultAndAcceptZeroToHundred(t *testing.T) {
+	for _, ps := range percentSettings {
+		t.Run(ps.field, func(t *testing.T) { testPercentDefaultAndRange(t, ps) })
 	}
 }
 
-func TestInvalidBackgroundImageBlurIsRejectedAndSavesNothing(t *testing.T) {
+func testPercentDefaultAndRange(t *testing.T, ps percentSetting) {
+	ts, _, provider := startApp(t)
+	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
+	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
+	if got := ps.get(alice.startpage().Settings); got != ps.want {
+		t.Fatalf("new User %s = %d, want %d", ps.field, got, ps.want)
+	}
+
+	for _, value := range []int{100, 0, 40} {
+		if status := alice.patchSettings(map[string]any{ps.field: value}); status != http.StatusNoContent {
+			t.Fatalf("save %d: status %d, want 204", value, status)
+		}
+		if got := ps.get(alice.startpage().Settings); got != value {
+			t.Errorf("%s = %d, want %d", ps.field, got, value)
+		}
+	}
+	alice.patchSettings(map[string]any{"showNameInGreeting": true})
+	if got := ps.get(alice.startpage().Settings); got != 40 {
+		t.Errorf("another Setting changed %s to %d", ps.field, got)
+	}
+	if got := ps.get(bob.startpage().Settings); got != ps.want {
+		t.Errorf("bob's %s = %d, want %d", ps.field, got, ps.want)
+	}
+}
+
+func TestInvalidPercentSettingsAreRejectedAndSaveNothing(t *testing.T) {
+	for _, ps := range percentSettings {
+		t.Run(ps.field, func(t *testing.T) { testInvalidPercentRejected(t, ps) })
+	}
+}
+
+func testInvalidPercentRejected(t *testing.T, ps percentSetting) {
 	b, _ := signedIn(t)
-	b.patchSettings(map[string]any{"backgroundBlur": 25})
+	b.patchSettings(map[string]any{ps.field: 25})
 
 	for name, blur := range map[string]any{"negative": -1, "over 100": 101, "huge": 1 << 40, "fraction": 1.5, "text": "50", "null": nil} {
-		if status := b.patchSettings(map[string]any{"backgroundBlur": blur}); status != http.StatusBadRequest {
+		if status := b.patchSettings(map[string]any{ps.field: blur}); status != http.StatusBadRequest {
 			t.Errorf("%s: status %d, want 400", name, status)
 		}
 	}
-	if status := b.patchSettings(map[string]any{"backgroundBlur": 101, "showNameInGreeting": true}); status != http.StatusBadRequest {
+	if status := b.patchSettings(map[string]any{ps.field: 101, "showNameInGreeting": true}); status != http.StatusBadRequest {
 		t.Errorf("mixed update: status %d, want 400", status)
 	}
 	got := b.startpage().Settings
-	if got.BackgroundBlur != 25 || got.ShowNameInGreeting {
+	if ps.get(got) != 25 || got.ShowNameInGreeting {
 		t.Errorf("rejected updates changed settings: %+v", got)
 	}
 }
@@ -71,53 +94,10 @@ func TestTurningTheBackgroundImageOffKeepsTheCurrentImage(t *testing.T) {
 	}
 }
 
-func TestCardOpacityDefaultsToFullAndAcceptsZeroToHundred(t *testing.T) {
-	ts, _, provider := startApp(t)
-	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
-	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
-	if got := alice.startpage().Settings.CardOpacity; got != 100 {
-		t.Fatalf("new User cardOpacity = %d, want 100", got)
-	}
-
-	for _, opacity := range []int{0, 100, 40} {
-		if status := alice.patchSettings(map[string]any{"cardOpacity": opacity}); status != http.StatusNoContent {
-			t.Fatalf("save %d: status %d, want 204", opacity, status)
-		}
-		if got := alice.startpage().Settings.CardOpacity; got != opacity {
-			t.Errorf("cardOpacity = %d, want %d", got, opacity)
-		}
-	}
-	alice.patchSettings(map[string]any{"showNameInGreeting": true})
-	if got := alice.startpage().Settings.CardOpacity; got != 40 {
-		t.Errorf("another Setting changed cardOpacity to %d", got)
-	}
-	if got := bob.startpage().Settings.CardOpacity; got != 100 {
-		t.Errorf("bob's cardOpacity = %d, want 100", got)
-	}
-}
-
 func TestSavingAnotherSettingFirstKeepsCardOpacityAtFull(t *testing.T) {
 	b, _ := signedIn(t)
 	b.patchSettings(map[string]any{"showNameInGreeting": true})
 	if got := b.startpage().Settings.CardOpacity; got != 100 {
 		t.Errorf("cardOpacity = %d, want 100", got)
-	}
-}
-
-func TestInvalidCardOpacityIsRejectedAndSavesNothing(t *testing.T) {
-	b, _ := signedIn(t)
-	b.patchSettings(map[string]any{"cardOpacity": 25})
-
-	for name, opacity := range map[string]any{"negative": -1, "over 100": 101, "huge": 1 << 40, "fraction": 1.5, "text": "50", "null": nil} {
-		if status := b.patchSettings(map[string]any{"cardOpacity": opacity}); status != http.StatusBadRequest {
-			t.Errorf("%s: status %d, want 400", name, status)
-		}
-	}
-	if status := b.patchSettings(map[string]any{"cardOpacity": 101, "showNameInGreeting": true}); status != http.StatusBadRequest {
-		t.Errorf("mixed update: status %d, want 400", status)
-	}
-	got := b.startpage().Settings
-	if got.CardOpacity != 25 || got.ShowNameInGreeting {
-		t.Errorf("rejected updates changed settings: %+v", got)
 	}
 }

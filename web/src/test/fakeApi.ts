@@ -42,6 +42,7 @@ const defaultSettings: Settings = {
   backgroundImageId: null,
   backgroundEnabled: false,
   backgroundBlur: 0,
+  cardOpacity: 100,
 };
 
 const noContent = () => new Response(null, { status: 204 });
