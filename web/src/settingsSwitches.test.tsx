@@ -20,16 +20,15 @@ test("Background blur is disabled while the Background image is hidden", async (
   expect(blur).toBeEnabled();
 });
 
-test("Detailed weather is disabled while weather is off", async () => {
+test("Detailed weather is hidden while weather is off", async () => {
   const { user, drawer, openSection } = await openSettings({ settings: { detailedWeather: true } });
 
   await openSection("Greeting");
-  const detailed = drawer.getByRole("switch", { name: "Detailed weather" });
-  expect(detailed).toBeDisabled();
-  expect(detailed).toBeChecked();
+  expect(drawer.queryByRole("switch", { name: "Detailed weather" })).not.toBeInTheDocument();
 
   await user.click(drawer.getByRole("switch", { name: "Show weather" }));
-  expect(detailed).toBeEnabled();
+  const detailed = drawer.getByRole("switch", { name: "Detailed weather" });
+  expect(detailed).toBeChecked();
   await user.click(detailed);
   expect(detailed).not.toBeChecked();
 });

@@ -20,14 +20,15 @@ export function GreetingSettings({ draft, onChange }: Props) {
         checked={draft.showWeather}
         onChange={(showWeather) => onChange({ ...draft, showWeather })}
       />
-      <Dependent>
-        <Switch
-          label="Detailed weather"
-          checked={draft.detailedWeather}
-          disabled={!draft.showWeather}
-          onChange={(detailedWeather) => onChange({ ...draft, detailedWeather })}
-        />
-      </Dependent>
+      {draft.showWeather && (
+        <Dependent>
+          <Switch
+            label="Detailed weather"
+            checked={draft.detailedWeather}
+            onChange={(detailedWeather) => onChange({ ...draft, detailedWeather })}
+          />
+        </Dependent>
+      )}
     </div>
   );
 }
