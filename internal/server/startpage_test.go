@@ -41,6 +41,7 @@ type settingsJSON struct {
 	BackgroundEnabled  bool   `json:"backgroundEnabled"`
 	CardOpacity        int    `json:"cardOpacity"`
 	CardBlur           int    `json:"cardBlur"`
+	CapitaliseAppNames bool   `json:"capitaliseAppNames"`
 }
 
 type startpageJSON struct {

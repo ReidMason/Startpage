@@ -53,6 +53,7 @@ type settingsResponse struct {
 	BackgroundBlur     int32  `json:"backgroundBlur"`
 	CardOpacity        int32  `json:"cardOpacity"`
 	CardBlur           int32  `json:"cardBlur"`
+	CapitaliseAppNames bool   `json:"capitaliseAppNames"`
 }
 
 type themeResponse struct {
@@ -130,11 +131,12 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 		BackgroundBlur     *int32     `json:"backgroundBlur"`
 		CardOpacity        *int32     `json:"cardOpacity"`
 		CardBlur           *int32     `json:"cardBlur"`
+		CapitaliseAppNames *bool      `json:"capitaliseAppNames"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && in.CalendarLink == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil && in.CardOpacity == nil && in.CardBlur == nil {
+	if in.SearchEngine == nil && in.ShowNameInGreeting == nil && in.SearchPlaceholder == nil && in.CalendarLink == nil && !in.ThemeID.Set && in.ShowWeather == nil && in.DetailedWeather == nil && !in.BackgroundImageID.Set && in.BackgroundEnabled == nil && in.BackgroundBlur == nil && in.CardOpacity == nil && in.CardBlur == nil && in.CapitaliseAppNames == nil {
 		http.Error(w, "at least one setting is required", http.StatusBadRequest)
 		return
 	}
@@ -149,6 +151,9 @@ func (s *startpage) updateSettings(w http.ResponseWriter, r *http.Request, userI
 			return
 		}
 		params.SearchEngine = pgtype.Text{String: address, Valid: true}
+	}
+	if in.CapitaliseAppNames != nil {
+		params.CapitaliseAppNames = pgtype.Bool{Bool: *in.CapitaliseAppNames, Valid: true}
 	}
 	if in.CalendarLink != nil {
 		address := strings.TrimSpace(*in.CalendarLink)
@@ -342,6 +347,7 @@ func (s *startpage) get(w http.ResponseWriter, r *http.Request, userID int64) {
 		BackgroundImageID: nullableID(settings.BackgroundImageID),
 		BackgroundEnabled: settings.BackgroundEnabled, BackgroundBlur: settings.BackgroundBlur,
 		CardOpacity: settings.CardOpacity, CardBlur: settings.CardBlur,
+		CapitaliseAppNames: settings.CapitaliseAppNames,
 	}})
 }
 

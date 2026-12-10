@@ -236,3 +236,46 @@ func TestCalendarLinkIsIsolatedBetweenUsers(t *testing.T) {
 		t.Errorf("alice settings = %+v", s)
 	}
 }
+
+func TestCapitaliseAppNamesDefaultsToOffAndIsSavedPerUser(t *testing.T) {
+	ts, _, provider := startApp(t)
+	alice := signInAs(t, ts, provider, "sub-alice", "Alice")
+	bob := signInAs(t, ts, provider, "sub-bob", "Bob")
+	if alice.startpage().Settings.CapitaliseAppNames {
+		t.Fatal("new User capitaliseAppNames = true, want false")
+	}
+
+	if status := alice.patchSettings(map[string]any{"capitaliseAppNames": true}); status != http.StatusNoContent {
+		t.Fatalf("save: status %d, want 204", status)
+	}
+	alice.patchSettings(map[string]any{"showNameInGreeting": true})
+	if !alice.startpage().Settings.CapitaliseAppNames {
+		t.Error("another Setting reset capitaliseAppNames")
+	}
+	if bob.startpage().Settings.CapitaliseAppNames {
+		t.Error("alice's Setting changed bob's")
+	}
+
+	alice.patchSettings(map[string]any{"capitaliseAppNames": false})
+	if alice.startpage().Settings.CapitaliseAppNames {
+		t.Error("capitaliseAppNames = true after turning it off")
+	}
+}
+
+func TestInvalidCapitaliseAppNamesIsRejectedAndChangesNothing(t *testing.T) {
+	b, _ := signedIn(t)
+	b.patchSettings(map[string]any{"capitaliseAppNames": true})
+
+	for name, body := range map[string]map[string]any{
+		"text":             {"capitaliseAppNames": "yes"},
+		"null":             {"capitaliseAppNames": nil},
+		"with other field": {"capitaliseAppNames": "no", "showNameInGreeting": true},
+	} {
+		if status := b.patchSettings(body); status != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400", name, status)
+		}
+	}
+	if s := b.startpage().Settings; !s.CapitaliseAppNames || s.ShowNameInGreeting {
+		t.Errorf("rejected updates changed settings: %+v", s)
+	}
+}

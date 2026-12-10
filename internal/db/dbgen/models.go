@@ -61,6 +61,7 @@ type Setting struct {
 	CardOpacity        int32
 	CardBlur           int32
 	CalendarLink       string
+	CapitaliseAppNames bool
 }
 
 type Theme struct {
