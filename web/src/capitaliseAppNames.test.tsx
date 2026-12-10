@@ -61,3 +61,25 @@ test("the editor shows the stored name as typed and turning it off restores the 
   await user.click(drawer.getByRole("switch", { name: "Capitalise app names" }));
   expect(screen.getByText("home assistant")).not.toHaveStyle({ textTransform: "capitalize" });
 });
+
+test("App names stay capitalised while editing", async () => {
+  const { user } = renderApp({ groups, settings: { capitaliseAppNames: true } });
+  await screen.findByText("home assistant");
+
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  expect(screen.getByText("home assistant")).toHaveStyle({ textTransform: "capitalize" });
+  expect(screen.getByText("plex server")).toHaveStyle({ textTransform: "capitalize" });
+});
+
+test("the undo toast shows the deleted App name capitalised", async () => {
+  const { api, user } = renderApp({ groups, settings: { capitaliseAppNames: true } });
+  api.on("DELETE /api/apps/{id}", () => new Response(null, { status: 204 }));
+  await screen.findByText("home assistant");
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+
+  await user.click(screen.getByText("home assistant"));
+  await user.click(screen.getByRole("button", { name: "Delete" }));
+
+  expect(await screen.findByText("home assistant", { selector: "[role=status] span" })).toHaveStyle({ textTransform: "capitalize" });
+});
