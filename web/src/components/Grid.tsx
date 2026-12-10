@@ -2,8 +2,10 @@ import { useDroppable } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Icon } from "@iconify/react";
 import { Icon as InlineSvgIcon } from "@iconify/react/offline";
+import { useContext } from "react";
 
 import type { App, Group } from "@/api";
+import { AppNameCapitalisationContext } from "@/components/AppNameCapitalisationContext";
 import { groupDropId, useJustDragged } from "@/components/ReorderContext";
 import { appHref, displayUrl } from "@/lib/startpage";
 import { accent } from "@/lib/utils";
@@ -17,12 +19,13 @@ function AppIcon({ app, className }: { app: App; className: string }) {
 export type GridEdit = { onSelect: (app: App) => void; onAdd: () => void };
 
 function AppTile({ app, style }: { app: App; style: Group["style"] }) {
-  if (style === "compact") return <>{app.name}</>;
+  const textTransform = useContext(AppNameCapitalisationContext) ? "capitalize" : undefined;
+  if (style === "compact") return <span style={{ textTransform }}>{app.name}</span>;
   return (
     <>
       <AppIcon app={app} className={`size-9 shrink-0 ${accent}`} />
       <span className="min-w-0">
-        <span className={`block truncate ${accent}`}>{app.name}</span>
+        <span style={{ textTransform }} className={`block truncate ${accent}`}>{app.name}</span>
         <span className="block truncate text-xs text-muted-foreground">{displayUrl(app.url)}</span>
       </span>
     </>

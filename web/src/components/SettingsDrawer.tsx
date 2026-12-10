@@ -48,6 +48,7 @@ const sectionOf: Record<keyof Settings, SectionName> = {
   themeId: "Theme",
   cardOpacity: "Theme",
   cardBlur: "Theme",
+  capitaliseAppNames: "Theme",
   backgroundImageId: "Background",
   backgroundEnabled: "Background",
   backgroundBlur: "Background",

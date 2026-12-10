@@ -2,6 +2,7 @@ import { Icon } from "@iconify/react";
 
 import type { Settings, Theme } from "@/api";
 import { PercentSlider } from "@/components/PercentSlider";
+import { Switch } from "@/components/Switch";
 import { resolveTheme, themeLabel, themeVariables } from "@/lib/theme";
 
 type Props = {
@@ -44,6 +45,7 @@ export function ThemeSettings({ draft, themes, onChange }: Props) {
       </div>
       <PercentSlider label="Card opacity" value={draft.cardOpacity} onChange={(cardOpacity) => onChange({ ...draft, cardOpacity })} />
       <PercentSlider label="Card blur" value={draft.cardBlur} onChange={(cardBlur) => onChange({ ...draft, cardBlur })} />
+      <Switch label="Capitalise app names" checked={draft.capitaliseAppNames} onChange={(capitaliseAppNames) => onChange({ ...draft, capitaliseAppNames })} />
     </div>
   );
 }

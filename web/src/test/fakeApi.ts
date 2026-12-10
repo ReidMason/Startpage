@@ -4,6 +4,7 @@ import { defaultSearchEngine, defaultSearchPlaceholder } from "@/lib/settings";
 
 export type FakeApiOptions = {
   settings?: Partial<Settings>;
+  groups?: Startpage["groups"];
   backgroundImageIds?: number[];
   themeNames?: string[];
   displayName?: string;
@@ -45,6 +46,7 @@ const defaultSettings: Settings = {
   backgroundBlur: 0,
   cardOpacity: 100,
   cardBlur: 0,
+  capitaliseAppNames: false,
 };
 
 const noContent = () => new Response(null, { status: 204 });
@@ -52,12 +54,13 @@ const noContent = () => new Response(null, { status: 204 });
 /** Replaces the API client's transport with an in-memory Startpage. Override or add routes with `on`. */
 export function installFakeApi({
   settings,
+  groups = [{ id: 1, name: "", style: "tiles", collapsed: false, apps: [] }],
   backgroundImageIds = [],
   themeNames = ["light", "dark"],
   displayName = "Sam",
 }: FakeApiOptions = {}) {
   const startpage: Startpage = {
-    groups: [{ id: 1, name: "", style: "tiles", collapsed: false, apps: [] }],
+    groups,
     backgroundImages: backgroundImageIds.map((id) => ({ id })),
     settings: { ...defaultSettings, ...settings },
   };

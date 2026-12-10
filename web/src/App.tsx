@@ -18,6 +18,7 @@ import {
 import { AppModal, type AppDraft } from "@/components/AppModal";
 import { BackgroundImage } from "@/components/BackgroundImage";
 import { CollapsibleGroup } from "@/components/CollapsibleGroup";
+import { AppNameCapitalisationContext } from "@/components/AppNameCapitalisationContext";
 import { Grid } from "@/components/Grid";
 import { ReorderContext } from "@/components/ReorderContext";
 import { SettingsDrawer } from "@/components/SettingsDrawer";
@@ -274,70 +275,72 @@ export function App() {
         />
       )}
       <div className="min-w-0 flex-1 px-8 py-[5%]">
-        <main
-          style={{
-            backgroundColor: `color-mix(in srgb, var(--card) ${pageSettings?.cardOpacity ?? 100}%, transparent)`,
-            backdropFilter: cardBlurRadius > 0 ? `blur(${cardBlurRadius}px)` : undefined,
-          }}
-          className="mx-auto flex max-w-screen-2xl flex-col gap-8 rounded-2xl p-8 sm:p-16"
-        >
-          <Welcome
-            editMode={editMode}
-            searchEngine={pageSettings?.searchEngine ?? defaultSearchEngine}
-            searchPlaceholder={pageSettings?.searchPlaceholder || defaultSearchPlaceholder}
-            showName={pageSettings?.showNameInGreeting ?? false}
-            calendarLink={pageSettings?.calendarLink ?? ""}
-            showWeather={saved?.showWeather ?? false}
-            detailedWeather={pageSettings?.detailedWeather ?? false}
-            query={query}
-            onQueryChange={setQuery}
-            onEscape={clearQueryAndFocus}
-            bestMatch={filtering ? filterResults[0] : undefined}
-            inputRef={searchInput}
-            onFocusChange={setBarFocused}
-          />
-          {startpage && filtering && (
-            <FilterResults
-              apps={filterResults}
-              highlightFirst={barFocused}
+        <AppNameCapitalisationContext value={pageSettings?.capitaliseAppNames ?? false}>
+          <main
+            style={{
+              backgroundColor: `color-mix(in srgb, var(--card) ${pageSettings?.cardOpacity ?? 100}%, transparent)`,
+              backdropFilter: cardBlurRadius > 0 ? `blur(${cardBlurRadius}px)` : undefined,
+            }}
+            className="mx-auto flex max-w-screen-2xl flex-col gap-8 rounded-2xl p-8 sm:p-16"
+          >
+            <Welcome
+              editMode={editMode}
+              searchEngine={pageSettings?.searchEngine ?? defaultSearchEngine}
+              searchPlaceholder={pageSettings?.searchPlaceholder || defaultSearchPlaceholder}
+              showName={pageSettings?.showNameInGreeting ?? false}
+              calendarLink={pageSettings?.calendarLink ?? ""}
+              showWeather={saved?.showWeather ?? false}
+              detailedWeather={pageSettings?.detailedWeather ?? false}
+              query={query}
+              onQueryChange={setQuery}
               onEscape={clearQueryAndFocus}
+              bestMatch={filtering ? filterResults[0] : undefined}
+              inputRef={searchInput}
+              onFocusChange={setBarFocused}
             />
-          )}
-          {startpage && !filtering && (
-            <ReorderContext>
-                <div className="space-y-10">
-                  {startpage.groups.map((group, i) => (
-                    <CollapsibleGroup
-                      key={group.id}
-                      group={group}
-                      labelled={i > 0 && !!group.name}
-                      first={i === 0}
-                      index={i}
-                      edit={
-                        editMode
-                          ? {
-                              onSelect: (app) => setEditing({ kind: "existing", app }),
-                              onAdd: () => setEditing({ kind: "new", groupId: group.id }),
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
-                  {editMode && (
-                    <button
-                      type="button"
-                      onClick={() => addGroup.mutate()}
-                      disabled={addGroup.isPending}
-                      className="text-sm text-muted-foreground hover:text-foreground"
-                    >
-                      + Add group
-                    </button>
-                  )}
-                </div>
-            </ReorderContext>
-          )}
-          {!startpage && <Skeleton className="h-24 w-full" />}
-        </main>
+            {startpage && filtering && (
+              <FilterResults
+                apps={filterResults}
+                highlightFirst={barFocused}
+                onEscape={clearQueryAndFocus}
+              />
+            )}
+            {startpage && !filtering && (
+              <ReorderContext>
+                  <div className="space-y-10">
+                    {startpage.groups.map((group, i) => (
+                      <CollapsibleGroup
+                        key={group.id}
+                        group={group}
+                        labelled={i > 0 && !!group.name}
+                        first={i === 0}
+                        index={i}
+                        edit={
+                          editMode
+                            ? {
+                                onSelect: (app) => setEditing({ kind: "existing", app }),
+                                onAdd: () => setEditing({ kind: "new", groupId: group.id }),
+                              }
+                            : undefined
+                        }
+                      />
+                    ))}
+                    {editMode && (
+                      <button
+                        type="button"
+                        onClick={() => addGroup.mutate()}
+                        disabled={addGroup.isPending}
+                        className="text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        + Add group
+                      </button>
+                    )}
+                  </div>
+              </ReorderContext>
+            )}
+            {!startpage && <Skeleton className="h-24 w-full" />}
+          </main>
+        </AppNameCapitalisationContext>
       </div>
       {!editMode && (
         <button
@@ -367,7 +370,8 @@ export function App() {
           role="status"
           className="fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-4 rounded-full bg-secondary px-5 py-2 text-sm"
         >
-          Deleted {undoable.app.name}
+          Deleted{" "}
+          <span style={{ textTransform: pageSettings?.capitaliseAppNames ? "capitalize" : undefined }}>{undoable.app.name}</span>
           <button onClick={() => undo.mutate(undoable)} disabled={undo.isPending} className="font-semibold text-foreground">
             Undo
           </button>

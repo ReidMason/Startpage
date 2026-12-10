@@ -109,6 +109,10 @@ export type Settings = {
      * How much the Card blurs what is behind it; defaults to 0
      */
     cardBlur: number;
+    /**
+     * Whether App names are shown with each word's first letter capitalised; defaults to false
+     */
+    capitaliseAppNames: boolean;
 };
 
 export type SettingsUpdate = {
@@ -148,6 +152,10 @@ export type SettingsUpdate = {
      * How much the Card blurs what is behind it; defaults to 0
      */
     cardBlur?: number;
+    /**
+     * Whether App names are shown with each word's first letter capitalised; defaults to false
+     */
+    capitaliseAppNames?: boolean;
 };
 
 export type Theme = {
@@ -533,7 +541,7 @@ export type UpdateSettingsData = {
 
 export type UpdateSettingsErrors = {
     /**
-     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, a backgroundImageId that is not the User's, a backgroundBlur outside 0 to 100, a cardOpacity outside 0 to 100, or a cardBlur outside 0 to 100
+     * Invalid body, Search engine address that is not an http or https URL, unknown or removed themeId, a backgroundImageId that is not the User's, a backgroundBlur outside 0 to 100, a cardOpacity outside 0 to 100, a cardBlur outside 0 to 100, or a non-boolean capitaliseAppNames
      */
     400: unknown;
     /**

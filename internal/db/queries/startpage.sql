@@ -82,14 +82,15 @@ SELECT COALESCE(s.search_engine, @default_search_engine::text)::text AS search_e
        COALESCE(s.background_enabled, true)::boolean AS background_enabled,
        COALESCE(s.background_blur, 0)::integer AS background_blur,
        COALESCE(s.card_opacity, 100)::integer AS card_opacity,
-       COALESCE(s.card_blur, 0)::integer AS card_blur
+       COALESCE(s.card_blur, 0)::integer AS card_blur,
+       COALESCE(s.capitalise_app_names, false)::boolean AS capitalise_app_names
 FROM (SELECT) one_row
 LEFT JOIN settings s ON s.user_id = @user_id
 LEFT JOIN themes t ON t.id = s.theme_id AND t.deleted_at IS NULL;
 
 -- name: UpdateSettings :exec
-INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, show_weather, detailed_weather, background_image_id, background_enabled, background_blur, card_opacity, card_blur, calendar_link)
-VALUES (@user_id, COALESCE(sqlc.narg('search_engine')::text, @default_search_engine::text), COALESCE(sqlc.narg('show_name_in_greeting')::boolean, false), COALESCE(sqlc.narg('search_placeholder')::text, @default_search_placeholder::text), sqlc.narg('theme_id')::bigint, COALESCE(sqlc.narg('show_weather')::boolean, false), COALESCE(sqlc.narg('detailed_weather')::boolean, false), sqlc.narg('background_image_id')::bigint, COALESCE(sqlc.narg('background_enabled')::boolean, true), COALESCE(sqlc.narg('background_blur')::integer, 0), COALESCE(sqlc.narg('card_opacity')::integer, 100), COALESCE(sqlc.narg('card_blur')::integer, 0), COALESCE(sqlc.narg('calendar_link')::text, ''))
+INSERT INTO settings (user_id, search_engine, show_name_in_greeting, search_placeholder, theme_id, show_weather, detailed_weather, background_image_id, background_enabled, background_blur, card_opacity, card_blur, calendar_link, capitalise_app_names)
+VALUES (@user_id, COALESCE(sqlc.narg('search_engine')::text, @default_search_engine::text), COALESCE(sqlc.narg('show_name_in_greeting')::boolean, false), COALESCE(sqlc.narg('search_placeholder')::text, @default_search_placeholder::text), sqlc.narg('theme_id')::bigint, COALESCE(sqlc.narg('show_weather')::boolean, false), COALESCE(sqlc.narg('detailed_weather')::boolean, false), sqlc.narg('background_image_id')::bigint, COALESCE(sqlc.narg('background_enabled')::boolean, true), COALESCE(sqlc.narg('background_blur')::integer, 0), COALESCE(sqlc.narg('card_opacity')::integer, 100), COALESCE(sqlc.narg('card_blur')::integer, 0), COALESCE(sqlc.narg('calendar_link')::text, ''), COALESCE(sqlc.narg('capitalise_app_names')::boolean, false))
 ON CONFLICT (user_id) DO UPDATE SET
     search_engine = COALESCE(sqlc.narg('search_engine')::text, settings.search_engine),
     show_name_in_greeting = COALESCE(sqlc.narg('show_name_in_greeting')::boolean, settings.show_name_in_greeting),
@@ -102,7 +103,8 @@ ON CONFLICT (user_id) DO UPDATE SET
     background_blur = COALESCE(sqlc.narg('background_blur')::integer, settings.background_blur),
     card_opacity = COALESCE(sqlc.narg('card_opacity')::integer, settings.card_opacity),
     card_blur = COALESCE(sqlc.narg('card_blur')::integer, settings.card_blur),
-    calendar_link = COALESCE(sqlc.narg('calendar_link')::text, settings.calendar_link);
+    calendar_link = COALESCE(sqlc.narg('calendar_link')::text, settings.calendar_link),
+    capitalise_app_names = COALESCE(sqlc.narg('capitalise_app_names')::boolean, settings.capitalise_app_names);
 
 -- name: ThemeIsLive :one
 SELECT EXISTS (SELECT 1 FROM themes WHERE id = $1 AND deleted_at IS NULL);
