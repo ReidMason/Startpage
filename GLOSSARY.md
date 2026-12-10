@@ -16,6 +16,10 @@ _Avoid_: Dashboard, homepage, config
 A named link on a Startpage, with a URL and an Iconify icon. Removing one soft-deletes it so it can later be recovered.
 _Avoid_: Bookmark, shortcut, link, disabled
 
+**Capitalise app names**:
+A Setting that shows each App's name with the first letter of every word capitalised. Display-only: the stored name is unchanged. Off by default.
+_Avoid_: Title case, uppercase
+
 **Group**:
 A named, ordered, collapsible set of Apps on a Startpage, shown as big tiles or compact rows. The first Group is unlabelled.
 _Avoid_: Section, folder, category
