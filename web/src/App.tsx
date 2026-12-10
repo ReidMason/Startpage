@@ -18,7 +18,7 @@ import {
 import { AppModal, type AppDraft } from "@/components/AppModal";
 import { BackgroundImage } from "@/components/BackgroundImage";
 import { CollapsibleGroup } from "@/components/CollapsibleGroup";
-import { Grid } from "@/components/Grid";
+import { CapitaliseAppNames, Grid } from "@/components/Grid";
 import { ReorderContext } from "@/components/ReorderContext";
 import { SettingsDrawer } from "@/components/SettingsDrawer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -274,6 +274,7 @@ export function App() {
         />
       )}
       <div className="min-w-0 flex-1 px-8 py-[5%]">
+        <CapitaliseAppNames value={pageSettings?.capitaliseAppNames ?? false}>
         <main
           style={{
             backgroundColor: `color-mix(in srgb, var(--card) ${pageSettings?.cardOpacity ?? 100}%, transparent)`,
@@ -338,6 +339,7 @@ export function App() {
           )}
           {!startpage && <Skeleton className="h-24 w-full" />}
         </main>
+        </CapitaliseAppNames>
       </div>
       {!editMode && (
         <button

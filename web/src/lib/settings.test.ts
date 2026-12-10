@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { changedSettings, withoutImage, withSelectedImage } from "./settings";
 
-const saved = { searchEngine: "https://duckduckgo.com/?q=", showNameInGreeting: false, calendarLink: "", searchPlaceholder: "Search...", themeId: null, showWeather: false, detailedWeather: false, backgroundImageId: null, backgroundEnabled: true, backgroundBlur: 0, cardOpacity: 100, cardBlur: 0 };
+const saved = { searchEngine: "https://duckduckgo.com/?q=", showNameInGreeting: false, calendarLink: "", searchPlaceholder: "Search...", themeId: null, showWeather: false, detailedWeather: false, backgroundImageId: null, backgroundEnabled: true, backgroundBlur: 0, cardOpacity: 100, cardBlur: 0, capitaliseAppNames: false };
 
 describe("changedSettings", () => {
   it("is empty when nothing changed", () => {

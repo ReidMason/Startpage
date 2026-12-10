@@ -48,6 +48,7 @@ export function changedSettings(saved: Settings, draft: Settings): SettingsUpdat
   if (draft.backgroundBlur !== saved.backgroundBlur) changes.backgroundBlur = draft.backgroundBlur;
   if (draft.cardOpacity !== saved.cardOpacity) changes.cardOpacity = draft.cardOpacity;
   if (draft.cardBlur !== saved.cardBlur) changes.cardBlur = draft.cardBlur;
+  if (draft.capitaliseAppNames !== saved.capitaliseAppNames) changes.capitaliseAppNames = draft.capitaliseAppNames;
   return changes;
 }
 
