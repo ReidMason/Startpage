@@ -59,6 +59,7 @@ type settingsResponse struct {
 type themeResponse struct {
 	ID                  int64  `json:"id"`
 	Name                string `json:"name"`
+	Mode                string `json:"mode"`
 	Background          string `json:"background"`
 	Foreground          string `json:"foreground"`
 	Card                string `json:"card"`

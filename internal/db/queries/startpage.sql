@@ -110,7 +110,7 @@ ON CONFLICT (user_id) DO UPDATE SET
 SELECT EXISTS (SELECT 1 FROM themes WHERE id = $1 AND deleted_at IS NULL);
 
 -- name: ListLiveThemes :many
-SELECT id, name, background, foreground, card, card_foreground, primary_color, primary_foreground,
+SELECT id, name, mode, background, foreground, card, card_foreground, primary_color, primary_foreground,
        secondary, secondary_foreground, muted, muted_foreground, accent, accent_foreground,
        destructive, border, input, ring
 FROM themes

@@ -520,7 +520,7 @@ components:
           description: Whether App names are shown with each word's first letter capitalised; defaults to false
     Theme:
       type: object
-      required: [id, name, background, foreground, card, cardForeground, primary, primaryForeground, secondary, secondaryForeground, muted, mutedForeground, accent, accentForeground, destructive, border, input, ring]
+      required: [id, name, mode, background, foreground, card, cardForeground, primary, primaryForeground, secondary, secondaryForeground, muted, mutedForeground, accent, accentForeground, destructive, border, input, ring]
       properties:
         id:
           type: integer
@@ -528,6 +528,10 @@ components:
         name:
           type: string
           description: Unique slug, e.g. catppuccin-mocha
+        mode:
+          type: string
+          enum: [light, dark]
+          description: Whether the Theme is styled as light or dark
         background:
           type: string
           description: CSS colour

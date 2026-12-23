@@ -25,7 +25,7 @@ A named, ordered, collapsible set of Apps on a Startpage, shown as big tiles or 
 _Avoid_: Section, folder, category
 
 **Theme**:
-A named colour scheme a User picks for their Startpage from a shared set of presets. With no Theme chosen the Startpage is on System, which follows the browser's light or dark preference.
+A named colour scheme a User picks for their Startpage from a shared set of presets. Each is either light or dark. With no Theme chosen the Startpage is on System, which follows the browser's light or dark preference.
 _Avoid_: Skin, palette
 
 **Card**:

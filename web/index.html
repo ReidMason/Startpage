@@ -6,8 +6,13 @@
     <title>Startpage</title>
     <script>
       try {
-        var vars = JSON.parse(localStorage.getItem("%THEME_CACHE_KEY%") || "null");
-        if (vars) for (var name in vars) document.documentElement.style.setProperty(name, vars[name]);
+        var cached = JSON.parse(localStorage.getItem("%THEME_CACHE_KEY%") || "null");
+        if (cached) {
+          // caches saved before Themes had a mode are the bare variables
+          var vars = cached.variables || cached;
+          for (var name in vars) document.documentElement.style.setProperty(name, vars[name]);
+          document.documentElement.classList.toggle("dark", cached.mode === "dark");
+        }
       } catch (e) {}
     </script>
   </head>
