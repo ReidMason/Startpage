@@ -7,6 +7,7 @@ import { applyTheme, cacheTheme, resolveTheme } from "@/lib/theme";
 const theme = (id: number, background = "#fff", name = `t${id}`): Theme => ({
   id,
   name,
+  mode: "light",
   background,
   foreground: "#000",
   card: "#111",
@@ -58,8 +59,8 @@ describe("cacheTheme", () => {
     const storage = fakeStorage();
     cacheTheme(storage, theme(1, "red"));
     const cached = JSON.parse(storage.items.get(themeCacheKey)!);
-    expect(cached["--background"]).toBe("red");
-    expect(Object.keys(cached)).toHaveLength(16);
+    expect(cached.variables["--background"]).toBe("red");
+    expect(Object.keys(cached.variables)).toHaveLength(16);
   });
 
   it("clears the cache when nothing resolves", () => {
@@ -84,7 +85,7 @@ describe("applyTheme", () => {
       setProperty: (k: string, v: string) => void props.set(k, v),
       removeProperty: (k: string) => void props.delete(k),
     };
-    return { props, root: { style } as unknown as HTMLElement };
+    return { props, root: { style, classList: { toggle: () => false } } as unknown as HTMLElement };
   };
 
   it("sets the Theme variables", () => {

@@ -10,6 +10,7 @@ import (
 type themeJSON struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
+	Mode string `json:"mode"`
 }
 
 const themeColourCount = 16
@@ -86,7 +87,7 @@ func TestThemesListsSeededPresetsWithAllColours(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, th := range raw {
-		if got, want := len(th), themeColourCount+2; got != want {
+		if got, want := len(th), themeColourCount+3; got != want {
 			t.Errorf("%v: %d fields, want %d", th["name"], got, want)
 		}
 		for k, v := range th {
@@ -94,6 +95,20 @@ func TestThemesListsSeededPresetsWithAllColours(t *testing.T) {
 				t.Errorf("%v: %s is empty", th["name"], k)
 			}
 		}
+	}
+}
+
+func TestThemesAreMarkedLightOrDark(t *testing.T) {
+	b, _ := signedIn(t)
+
+	got := map[string]string{}
+	for _, th := range b.themes() {
+		got[th.Name] = th.Mode
+	}
+
+	want := map[string]string{"light": "light", "dark": "dark", "catppuccin-mocha": "dark", "tokyo-night": "dark"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("modes = %v, want %v", got, want)
 	}
 }
 

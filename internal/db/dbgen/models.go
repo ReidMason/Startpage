@@ -84,6 +84,7 @@ type Theme struct {
 	Input               string
 	Ring                string
 	DeletedAt           pgtype.Timestamptz
+	Mode                string
 }
 
 type User struct {

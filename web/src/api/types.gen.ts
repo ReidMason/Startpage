@@ -165,6 +165,10 @@ export type Theme = {
      */
     name: string;
     /**
+     * Whether the Theme is styled as light or dark
+     */
+    mode: 'light' | 'dark';
+    /**
      * CSS colour
      */
     background: string;

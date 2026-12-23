@@ -17,7 +17,7 @@ export function resolveTheme(themes: Theme[], themeId: number | null, prefersDar
   return chosen ?? themes.find((t) => t.name === (prefersDark ? DARK_THEME_NAME : LIGHT_THEME_NAME));
 }
 
-const nonColourKeys = new Set(["id", "name"]);
+const nonColourKeys = new Set(["id", "name", "mode"]);
 
 export function themeVariables(theme: Theme): Record<string, string> {
   const vars: Record<string, string> = {};
@@ -36,6 +36,7 @@ export function applyTheme(root: HTMLElement, theme: Theme | undefined) {
     if (name.startsWith("--")) applied.push(name);
   }
   for (const name of applied) style.removeProperty(name);
+  root.classList.toggle("dark", theme?.mode === "dark");
   if (!theme) return;
   for (const [name, value] of Object.entries(themeVariables(theme))) style.setProperty(name, value);
 }
@@ -44,7 +45,7 @@ type CacheStorage = Pick<Storage, "setItem" | "removeItem">;
 
 export function cacheTheme(storage: CacheStorage, theme: Theme | undefined) {
   try {
-    if (theme) storage.setItem(themeCacheKey, JSON.stringify(themeVariables(theme)));
+    if (theme) storage.setItem(themeCacheKey, JSON.stringify({ mode: theme.mode, variables: themeVariables(theme) }));
     else storage.removeItem(themeCacheKey);
   } catch {
     // storage unavailable: next load falls back to the :root defaults

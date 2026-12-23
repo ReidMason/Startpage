@@ -274,7 +274,7 @@ func (q *Queries) ListLiveApps(ctx context.Context, userID int64) ([]ListLiveApp
 }
 
 const listLiveThemes = `-- name: ListLiveThemes :many
-SELECT id, name, background, foreground, card, card_foreground, primary_color, primary_foreground,
+SELECT id, name, mode, background, foreground, card, card_foreground, primary_color, primary_foreground,
        secondary, secondary_foreground, muted, muted_foreground, accent, accent_foreground,
        destructive, border, input, ring
 FROM themes
@@ -285,6 +285,7 @@ ORDER BY id
 type ListLiveThemesRow struct {
 	ID                  int64
 	Name                string
+	Mode                string
 	Background          string
 	Foreground          string
 	Card                string
@@ -315,6 +316,7 @@ func (q *Queries) ListLiveThemes(ctx context.Context) ([]ListLiveThemesRow, erro
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
+			&i.Mode,
 			&i.Background,
 			&i.Foreground,
 			&i.Card,

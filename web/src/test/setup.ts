@@ -19,4 +19,5 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   document.documentElement.removeAttribute("style");
+  document.documentElement.removeAttribute("class");
 });
